@@ -1,0 +1,57 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Caches y entornos virtuales
+.env
+.venv/
+env/
+venv/
+ENV/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+
+# Bases de datos y archivos de ejecución en tiempo real
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+data/*.db
+database/*.db
+data/*.dat
+
+# Excepción para mantener el directorio data
+!data/.gitkeep
+
+# Copias de seguridad (Backups) y archivos temporales
+backups/
+*.bak
+*.bak_*
+.bak
+*.tmp
+
+# Claves criptográficas privadas (IMPORTANTE: No subir claves privadas a GitHub)
+*.pem
+!core/keys/public_key.pem
+!security/public_key.pem
+
+# Archivos de configuración de editores y sistemas operativos
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Notas personales y scratch
+prompt

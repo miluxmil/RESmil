@@ -1,0 +1,198 @@
+<!--
+# RESmil - Sistema de Gestión para Cocina
+# Copyright (C) 2026 miluxmil
+# Licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later)
+# See the LICENSE file for details.
+-->
+<!DOCTYPE html>
+<html lang="es" style="background-color: #0f172a;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RESmil Web - Eventos</title>
+    <style>
+        :root { --bg-color: #0f172a; --card-bg: #1e293b; --text-color: #f8fafc; --accent: #10b981; --border: #334155; --secondary: #94a3b8; --warning: #f59e0b; --danger: #ef4444; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { width: 100%; overflow-x: hidden; background-color: var(--bg-color); color: var(--text-color); font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { padding: 15px; min-height: 100vh; display: flex; flex-direction: column; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 15px; }
+        h1 { font-size: 1.4rem; color: var(--accent); letter-spacing: 1px; }
+        nav { display: flex; gap: 10px; flex-wrap: wrap; width: 100%; order: 3; justify-content: center; }
+        @media (min-width: 1024px) { nav { width: auto; order: 2; } h1 { font-size: 1.5rem; } }
+        nav a { text-decoration: none; font-weight: 600; font-size: 0.85rem; padding: 8px 12px; color: white; border-radius: 6px; }
+        .active-nav { color: var(--accent) !important; background: rgba(16, 185, 129, 0.1); }
+
+        .tabs-container { display: flex; gap: 5px; margin-bottom: 20px; background: rgba(15, 23, 42, 0.5); padding: 5px; border-radius: 10px; width: fit-content; }
+        .tab-btn { padding: 10px 20px; border: none; background: transparent; color: var(--secondary); font-weight: 700; cursor: pointer; border-radius: 8px; transition: 0.2s; font-size: 0.8rem; }
+        .tab-btn.active { background: var(--accent); color: #0f172a; }
+
+        .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px; max-width: 1200px; margin: 0 auto 20px auto; width: 100%; }
+        
+        .event-row { display: grid; grid-template-columns: 100px 1fr 1fr 100px 150px; gap: 15px; align-items: center; padding: 15px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+        @media (max-width: 768px) { .event-row { grid-template-columns: 1fr 1fr; } .event-row > div:last-child { grid-column: span 2; } }
+        
+        .btn-action { padding: 8px 15px; border-radius: 6px; font-weight: 700; cursor: pointer; border: none; font-size: 0.75rem; text-transform: uppercase; }
+        .btn-calc { background: var(--warning); color: #0f172a; }
+        .btn-del { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+        .btn-add { background: var(--accent); color: #0f172a; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+        .modal-content { background: var(--card-bg); width: 100%; max-width: 600px; border-radius: 16px; padding: 30px; border: 1px solid var(--border); max-height: 90vh; overflow-y: auto; }
+        
+        .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 15px; }
+        label { font-size: 0.7rem; color: var(--secondary); font-weight: 700; }
+        input, select, textarea { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; color: white; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🔥 RESmil</h1>
+        <div style="display: flex; align-items: center; gap: 15px; order: 2;">
+            <div style="text-align: right;"><p style="font-size: 0.85rem; font-weight: 600;">{{ user.username }}</p><p style="font-size: 0.65rem; color: var(--accent);">{{ user.role.upper() }}</p></div>
+            <a href="/logout" style="background: #ef4444; color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 0.75rem; font-weight: 700;">SALIR</a>
+        </div>
+        <nav>
+            <a href="/" class="{{ "active-nav" if page == "inventario" else "" }}">INVENTARIO</a>
+            <a href="/recetas" class="{{ "active-nav" if page == "recetas" else "" }}">RECETAS</a>
+            <a href="/personal" class="{{ "active-nav" if page == "personal" else "" }}">PERSONAL</a>
+            <a href="/eventos" class="{{ "active-nav" if page == "eventos" else "" }}">EVENTOS</a>
+            <a href="/compras" class="{{ "active-nav" if page == "compras" else "" }}">COMPRAS</a>
+            <a href="/carta" class="{{ "active-nav" if page == "carta" else "" }}">CARTA</a>
+            {% if user.role in ["admin", "owner"] %}<a href="/configuracion" class="{{ "active-nav" if page == "configuracion" else "" }}">CONFIGURACIÓN</a>{% endif %}
+        </nav>
+    </header>
+
+    <div class="card">
+        <div class="tabs-container">
+            <button class="tab-btn active" id="btn-list" onclick="switchTab('list')">Listado Eventos</button>
+            <button class="tab-btn" id="btn-menu" onclick="switchTab('menu')">Menú de Eventos</button>
+        </div>
+
+        <!-- TAB LISTA -->
+        <div id="tab-list">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h2 style="font-size:1.2rem;">🗓️ Próximos Eventos</h2>
+                {% if user.role in ["admin", "owner"] %}<button class="btn-action btn-add" onclick="openEventModal()">+ Nuevo Evento</button>{% endif %}
+            </div>
+            <div id="events-container">Cargando eventos...</div>
+        </div>
+
+        <!-- TAB MENÚ -->
+        <div id="tab-menu" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h2 style="font-size:1.2rem;">🍽️ Menú para Eventos</h2>
+                {% if user.role in ["admin", "owner"] %}<button class="btn-action btn-add" onclick="openMenuModal()">+ Nuevo Plato</button>{% endif %}
+            </div>
+            <div id="menu-items-container">Cargando menú...</div>
+        </div>
+    </div>
+
+    <!-- MODAL EVENTO -->
+    <div id="modal-event" class="modal"><div class="modal-content">
+        <h3 style="margin-bottom:20px; color:var(--accent);">Registrar Evento</h3>
+        <form id="form-event">
+            <div class="form-group"><label>TIPO GENERAL</label><select id="e-tipo-gen" onchange="toggleEventFields()"><option value="grupo">Grupo (Coffee/Reunión)</option><option value="general">General (Boda/Cumple/Etc)</option></select></div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="form-group"><label>FECHA</label><input type="date" id="e-fecha" required></div>
+                <div class="form-group"><label>PERSONAS</label><input type="number" id="e-pers" value="10" required></div>
+            </div>
+            <div class="form-group"><label>LUGAR / NOMBRE</label><input type="text" id="e-lugar" placeholder="Ej: Sala de Juntas / Boda Familia X" required></div>
+            
+            <div id="fields-grupo">
+                <div class="form-group"><label>TIPO GRUPO</label><select id="eg-tipo"><option value="coffee break">Coffee Break</option><option value="reunion">Reunión</option><option value="privado">Privado</option></select></div>
+                <div class="form-group"><label>PLATILLO ASOCIADO</label><select id="eg-plat"></select></div>
+            </div>
+            <div id="fields-general" style="display:none;">
+                <div class="form-group"><label>TIPO ESPECÍFICO</label><input type="text" id="el-spec" placeholder="Ej: Boda"></div>
+                <div class="form-group"><label>PLATILLO FUERTE</label><select id="el-plat"></select></div>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button type="submit" class="btn-action btn-add" style="flex:1;">Guardar Evento</button>
+                <button type="button" onclick="closeModal('modal-event')" class="btn-action" style="background:#334155; color:white;">Cerrar</button>
+            </div>
+        </form>
+    </div></div>
+
+    <!-- MODAL INSUMOS -->
+    <div id="modal-insumos" class="modal"><div class="modal-content" style="max-width:800px;">
+        <h3 id="insumos-title" style="margin-bottom:20px; color:var(--warning);">Cálculo de Insumos</h3>
+        <div id="insumos-body" style="overflow-x:auto;"></div>
+        <button onclick="closeModal('modal-insumos')" class="btn-action" style="width:100%; margin-top:20px; background:#334155; color:white;">Cerrar</button>
+    </div></div>
+
+    <script>
+        const userRole = "{{ user.role }}";
+        let menuCache = [];
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`btn-${tab}`).classList.add('active');
+            ['list', 'menu'].forEach(t => document.getElementById(`tab-${t}`).style.display = t === tab ? 'block' : 'none');
+            if(tab === 'menu') fetchMenu(); else fetchEvents();
+        }
+
+        async function fetchEvents() {
+            const res = await fetch('/api/eventos'); const data = await res.json();
+            document.getElementById('events-container').innerHTML = data.map(e => `
+                <div class="event-row">
+                    <div style="font-weight:700; color:var(--accent)">${e.fecha}</div>
+                    <div><strong>${e.lugar}</strong><br><small style="color:var(--secondary)">${e.tipo_evento_general.toUpperCase()}</small></div>
+                    <div><span style="color:var(--secondary)">👥</span> ${e.numero_personas} pers.</div>
+                    <div style="text-align:right;"><button class="btn-action btn-calc" onclick="calcularInsumos(${e.id}, '${e.lugar}')">Insumos</button></div>
+                    <div style="text-align:right;">${(userRole==='admin'||userRole==='owner') ? `<button class="btn-action btn-del" onclick="eliminarEvento(${e.id})">Borrar</button>` : '-'}</div>
+                </div>`).join('');
+        }
+
+        async function fetchMenu() {
+            const res = await fetch('/api/eventos/menu'); menuCache = await res.json();
+            document.getElementById('menu-items-container').innerHTML = menuCache.map(i => `
+                <div class="event-row" style="grid-template-columns: 1fr 1fr 1fr 100px;">
+                    <div><strong>${i.nombre}</strong></div>
+                    <div style="color:var(--secondary); text-transform:uppercase; font-size:0.75rem;">${i.tipo}</div>
+                    <div style="font-size:0.8rem; color:var(--warning)">${i.receta_id ? 'Receta vinculada' : 'Sin receta'}</div>
+                    <div style="text-align:right;">${(userRole==='admin'||userRole==='owner') ? `<button class="btn-del-item" style="color:var(--danger); border:none; background:none; cursor:pointer;" onclick="eliminarItemMenu(${i.id})">&times;</button>` : ''}</div>
+                </div>`).join('');
+        }
+
+        function toggleEventFields() {
+            const type = document.getElementById('e-tipo-gen').value;
+            document.getElementById('fields-grupo').style.display = type === 'grupo' ? 'block' : 'none';
+            document.getElementById('fields-general').style.display = type === 'general' ? 'block' : 'none';
+        }
+
+        async function openEventModal() {
+            document.getElementById('modal-event').style.display = 'flex';
+            const res = await fetch('/api/eventos/menu'); const menu = await res.json();
+            const platillos = menu.filter(i => i.tipo === 'platillo');
+            const options = platillos.map(p => `<option value="${p.id}">${p.nombre}</option>`).join('');
+            document.getElementById('eg-plat').innerHTML = '<option value="">Sin Platillo</option>' + options;
+            document.getElementById('el-plat').innerHTML = '<option value="">Sin Platillo</option>' + options;
+            document.getElementById('e-fecha').value = new Date().toISOString().split('T')[0];
+        }
+
+        async function calcularInsumos(id, lugar) {
+            document.getElementById('modal-insumos').style.display = 'flex';
+            document.getElementById('insumos-title').innerText = `Insumos: ${lugar}`;
+            document.getElementById('insumos-body').innerHTML = 'Calculando...';
+            const res = await fetch(`/api/eventos/insumos/${id}`); const data = await res.json();
+            if(data.error) { document.getElementById('insumos-body').innerHTML = `<p style="color:var(--danger)">${data.error}</p>`; return; }
+            document.getElementById('insumos-body').innerHTML = `<table><thead><tr><th style="text-align:left; padding:10px;">Ingrediente</th><th style="text-align:right; padding:10px;">Cant. Total</th><th style="text-align:left; padding:10px;">Unidad</th></tr></thead><tbody>${data.map(i => `<tr><td style="padding:8px; border-bottom:1px solid var(--border)">${i.nombre}</td><td style="text-align:right; padding:8px; border-bottom:1px solid var(--border); color:var(--accent); font-weight:700;">${i.cantidad.toFixed(2)}</td><td style="padding:8px; border-bottom:1px solid var(--border); color:var(--secondary)">${i.unidad}</td></tr>`).join('')}</tbody></table>`;
+        }
+
+        document.getElementById('form-event').onsubmit = async (e) => {
+            e.preventDefault();
+            const type = document.getElementById('e-tipo-gen').value;
+            const details = type === 'grupo' ? { tipo_grupo: document.getElementById('eg-tipo').value, platillo_id: document.getElementById('eg-plat').value, lleva_platillo: document.getElementById('eg-plat').value ? 1 : 0 } : { tipo_evento_especifico: document.getElementById('el-spec').value, platillo_id: document.getElementById('el-plat').value };
+            const payload = { tipo_evento_general: type, fecha: document.getElementById('e-fecha').value, numero_personas: document.getElementById('e-pers').value, lugar: document.getElementById('e-lugar').value, details: details };
+            const res = await fetch('/api/eventos', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+            if(res.ok) { closeModal('modal-event'); fetchEvents(); }
+        };
+
+        async function eliminarEvento(id) { if(confirm('¿Eliminar evento?')) { await fetch(`/api/eventos/${id}`, {method:'DELETE'}); fetchEvents(); } }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        fetchEvents();
+    </script>
+</body>
+</html>

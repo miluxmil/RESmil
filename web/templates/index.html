@@ -1,0 +1,465 @@
+<!--
+# RESmil - Sistema de Gestión para Cocina
+# Copyright (C) 2026 miluxmil
+# Licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later)
+# See the LICENSE file for details.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RESmil Web - Inventario</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-color: #f8fafc;
+            --accent: #22d3ee;
+            --danger: #ef4444;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --border: #334155;
+            --secondary: #94a3b8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        h1 { font-size: 1.4rem; color: var(--accent); letter-spacing: 1px; }
+
+        nav {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            width: 100%;
+            order: 3;
+            justify-content: center;
+        }
+
+        @media (min-width: 1024px) {
+            nav { width: auto; order: 2; }
+            h1 { font-size: 1.5rem; }
+        }
+
+        nav a {
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.85rem;
+            padding: 8px 12px;
+            color: white;
+            border-radius: 6px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .actions-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+            position: relative;
+        }
+
+        input, select {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 15px;
+            color: white;
+            width: 100%;
+            outline: none;
+        }
+
+        input:focus { border-color: var(--accent); }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        th {
+            text-align: left;
+            background-color: #334155;
+            padding: 12px;
+            color: var(--secondary);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .badge-ok { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+        .badge-low { background: rgba(239, 68, 68, 0.1); color: var(--danger); }
+
+        .btn-icon {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--secondary);
+            padding: 5px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-right: 5px;
+        }
+
+        .btn-icon:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: rgba(34, 211, 238, 0.05);
+        }
+
+        /* Modales */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 500px;
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid var(--border);
+        }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 0.75rem; color: var(--secondary); margin-bottom: 5px; font-weight: 700; }
+
+        .btn-save {
+            background: var(--accent);
+            color: #0f172a;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 800;
+            width: 100%;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .active-nav { color: var(--accent) !important; background: rgba(34, 211, 238, 0.1); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🔥 RESmil</h1>
+        <div style="display: flex; align-items: center; gap: 15px; order: 2;">
+            <div style="text-align: right;"><p style="font-size: 0.85rem; font-weight: 600;">{{ user.username }}</p><p style="font-size: 0.65rem; color: var(--accent);">{{ user.role.upper() }}</p></div>
+            <a href="/logout" style="background: #ef4444; color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 0.75rem; font-weight: 700;">SALIR</a>
+        </div>
+        <nav>
+            <a href="/" class="{{ "active-nav" if page == "inventario" else "" }}">INVENTARIO</a>
+            <a href="/recetas" class="{{ "active-nav" if page == "recetas" else "" }}">RECETAS</a>
+            <a href="/personal" class="{{ "active-nav" if page == "personal" else "" }}">PERSONAL</a>
+            <a href="/eventos" class="{{ "active-nav" if page == "eventos" else "" }}">EVENTOS</a>
+            <a href="/compras" class="{{ "active-nav" if page == "compras" else "" }}">COMPRAS</a>
+            <a href="/carta" class="{{ "active-nav" if page == "carta" else "" }}">CARTA</a>
+            {% if user.role in ["admin", "owner"] %}<a href="/configuracion" class="{{ "active-nav" if page == "configuracion" else "" }}">CONFIGURACIÓN</a>{% endif %}
+        </nav>
+    </header>
+
+    <main>
+        <div class="card">
+            <div class="actions-bar">
+                <div class="search-box">
+                    <input type="text" id="inventory-search" placeholder="Buscar producto o presentación..." onkeyup="filterInventory()">
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <select id="provider-filter" onchange="filterInventory()">
+                        <option value="all">Filtrar por Proveedor: TODOS</option>
+                    </select>
+                </div>
+                <button onclick="fetchInventario()" class="btn-icon" style="height: 40px; padding: 0 20px;">🔄 Refrescar</button>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table id="inventory-table">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Presentación</th>
+                            <th>Stock Actual</th>
+                            <th>Mínimo</th>
+                            <th>Estado</th>
+                            <th>Proveedores</th>
+                            <th style="text-align: right;">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventory-body"></tbody>
+                </table>
+            </div>
+            <div id="loader" style="text-align: center; padding: 40px; color: var(--secondary);">Cargando inventario...</div>
+        </div>
+    </main>
+
+    <!-- Modal Ajustar Stock -->
+    <div id="modal-stock" class="modal">
+        <div class="modal-content">
+            <h3 id="stock-title" style="margin-bottom: 20px; color: var(--accent);">Ajustar Stock</h3>
+            <form id="form-stock">
+                <input type="hidden" id="stock-id">
+                <div class="form-group">
+                    <label>STOCK ACTUAL</label>
+                    <input type="number" id="stock-val" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label>STOCK MÍNIMO</label>
+                    <input type="number" id="stock-min" step="0.01" required>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit" class="btn-save">Guardar Cambios</button>
+                    <button type="button" onclick="closeModal('modal-stock')" class="btn-save" style="background: #334155; color: white;">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Asignar Proveedor -->
+    <div id="modal-prov" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 20px; color: var(--accent);">Asignar Proveedor</h3>
+            <form id="form-prov">
+                <input type="hidden" id="prov-pres-id">
+                <div class="form-group">
+                    <label>SELECCIONAR PROVEEDOR</label>
+                    <select id="prov-select" required></select>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit" class="btn-save">Asignar</button>
+                    <button type="button" onclick="closeModal('modal-prov')" class="btn-save" style="background: #334155; color: white;">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Registrar Precio -->
+    <div id="modal-price" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 20px; color: var(--accent);">Registrar Precio</h3>
+            <form id="form-price">
+                <input type="hidden" id="price-pres-id">
+                <div class="form-group">
+                    <label>PROVEEDOR</label>
+                    <select id="price-prov-select" required></select>
+                </div>
+                <div class="form-group">
+                    <label>NUEVO PRECIO</label>
+                    <input type="number" id="price-val" step="0.01" required>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit" class="btn-save">Registrar</button>
+                    <button type="button" onclick="closeModal('modal-price')" class="btn-save" style="background: #334155; color: white;">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let inventoryData = [];
+        const userRole = "{{ user.role }}";
+
+        async function fetchInventario() {
+            const body = document.getElementById('inventory-body');
+            const loader = document.getElementById('loader');
+        
+            body.innerHTML = '';
+            loader.style.display = 'block';
+        
+            try {
+                // Controller para abortar si tarda demasiado (evitar cuelgue infinito)
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+                const response = await fetch(window.location.origin + '/api/inventario', { signal: controller.signal });
+                clearTimeout(timeoutId);
+        
+                if(!response.ok){
+                    throw new Error("API error");
+                }
+        
+                inventoryData = await response.json();
+        
+                loader.style.display = 'none';
+                
+                // Cargar proveedores en el select si no se ha hecho
+                updateProviderFilter();
+                
+                renderInventory(inventoryData);
+        
+            } catch (e) {
+                loader.innerHTML =
+                '<span style="color: var(--danger)">' + (e.name === 'AbortError' ? 'El servidor tardó demasiado en responder.' : 'Error al cargar inventario.') + '</span>';
+                console.error("Inventario error:", e);
+            }
+        }
+
+        function updateProviderFilter() {
+            const providers = new Set();
+            inventoryData.forEach(item => {
+                if (item.proveedores) {
+                    item.proveedores.split(',').forEach(p => providers.add(p.trim()));
+                }
+            });
+            
+            const filter = document.getElementById('provider-filter');
+            const currentValue = filter.value;
+            filter.innerHTML = '<option value="all">Filtrar por Proveedor: TODOS</option>';
+            Array.from(providers).sort().forEach(p => {
+                filter.innerHTML += `<option value="${p}">${p}</option>`;
+            });
+            filter.value = currentValue;
+        }
+
+        function renderInventory(data) {
+            const body = document.getElementById('inventory-body');
+            if(!data || data.length === 0) {
+                body.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px; color:var(--secondary)">No hay datos para mostrar</td></tr>';
+                return;
+            }
+            body.innerHTML = data.map(item => {
+                const stock = parseFloat(item.stock || 0);
+                const minimo = parseFloat(item.minimo || 0);
+                const estado = item.estado || 'OK';
+                const unidad = item.unidad || 'u';
+                const provs = item.proveedores || '<span style="color:var(--secondary); font-size:0.7rem;">Sin asignar</span>';
+
+                return `
+                <tr>
+                    <td><strong>${item.producto || 'Sin Nombre'}</strong></td>
+                    <td>${item.presentacion || 'Sin Presentación'} <small style="color:var(--secondary)">(${unidad})</small></td>
+                    <td style="font-weight:700; color:${estado === 'OK' ? 'white' : 'var(--danger)'}">${stock.toFixed(2)}</td>
+                    <td>${minimo.toFixed(2)}</td>
+                    <td><span class="badge ${estado === 'OK' ? 'badge-ok' : 'badge-low'}">${estado}</span></td>
+                    <td style="font-size:0.8rem;">${provs}</td>
+                    <td style="text-align: right;">
+                        ${['admin','owner','operativo'].includes(userRole) ? `<button class="btn-icon" onclick="openStockModal(${JSON.stringify(item).replace(/"/g, '&quot;')})" title="Ajustar Stock">📦</button>` : ''}
+                        ${['admin','owner'].includes(userRole) ? `<button class="btn-icon" onclick="openProvModal(${item.id})" title="Asignar Proveedor">🤝</button>` : ''}
+                        ${['admin','owner','financiero'].includes(userRole) ? `<button class="btn-icon" onclick="openPriceModal(${item.id})" title="Registrar Precio">💰</button>` : ''}
+                    </td>
+                </tr>
+                `;
+            }).join('');
+        }
+
+        function filterInventory() {
+            const term = document.getElementById('inventory-search').value.toLowerCase();
+            const provider = document.getElementById('provider-filter').value;
+            
+            const filtered = inventoryData.filter(i => {
+                const matchTerm = (i.producto.toLowerCase().includes(term) || i.presentacion.toLowerCase().includes(term));
+                const matchProvider = (provider === 'all' || (i.proveedores && i.proveedores.includes(provider)));
+                return matchTerm && matchProvider;
+            });
+            
+            renderInventory(filtered);
+        }
+
+        // --- Modales ---
+        function openStockModal(item) {
+            document.getElementById('modal-stock').style.display = 'flex';
+            document.getElementById('stock-title').innerText = `Stock: ${item.producto}`;
+            document.getElementById('stock-id').value = item.id;
+            document.getElementById('stock-val').value = item.stock;
+            document.getElementById('stock-min').value = item.minimo;
+        }
+
+        async function openProvModal(presId) {
+            document.getElementById('modal-prov').style.display = 'flex';
+            document.getElementById('prov-pres-id').value = presId;
+            const res = await fetch('/api/proveedores');
+            const provs = await res.json();
+            document.getElementById('prov-select').innerHTML = provs.map(p => `<option value="${p.id}">${p.nombre}</option>`).join('');
+        }
+
+        async function openPriceModal(presId) {
+            document.getElementById('modal-price').style.display = 'flex';
+            document.getElementById('price-pres-id').value = presId;
+            const res = await fetch(`/api/inventario/proveedores?presentacion_id=${presId}`);
+            const provs = await res.json();
+            if(provs.length === 0) {
+                alert('Esta presentación no tiene proveedores asignados. Asígnele uno primero.');
+                closeModal('modal-price');
+                return;
+            }
+            document.getElementById('price-prov-select').innerHTML = provs.map(p => `<option value="${p.id}">${p.nombre}</option>`).join('');
+        }
+
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        // --- Forms ---
+        document.getElementById('form-stock').onsubmit = async (e) => {
+            e.preventDefault();
+            const payload = { id: document.getElementById('stock-id').value, nuevo_stock: parseFloat(document.getElementById('stock-val').value), nuevo_minimo: parseFloat(document.getElementById('stock-min').value) };
+            const res = await fetch('/api/inventario/stock', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+            if(res.ok) { closeModal('modal-stock'); fetchInventario(); }
+        };
+
+        document.getElementById('form-prov').onsubmit = async (e) => {
+            e.preventDefault();
+            const payload = { presentacion_id: document.getElementById('prov-pres-id').value, proveedor_id: document.getElementById('prov-select').value };
+            const res = await fetch('/api/inventario/asignar_proveedor', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+            if(res.ok) { closeModal('modal-prov'); alert('Proveedor asignado correctamente'); }
+        };
+
+        document.getElementById('form-price').onsubmit = async (e) => {
+            e.preventDefault();
+            const payload = { presentacion_id: document.getElementById('price-pres-id').value, proveedor_id: document.getElementById('price-prov-select').value, precio: parseFloat(document.getElementById('price-val').value) };
+            const res = await fetch('/api/inventario/precios', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+            if(res.ok) { closeModal('modal-price'); alert('Precio registrado'); }
+        };
+
+        document.addEventListener('DOMContentLoaded', fetchInventario);
+    </script>
+</body>
+</html>

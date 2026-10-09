@@ -1,0 +1,220 @@
+<!--
+# RESmil - Sistema de Gestión para Cocina
+# Copyright (C) 2026 miluxmil
+# Licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later)
+# See the LICENSE file for details.
+-->
+<!DOCTYPE html>
+<html lang="es" style="background-color: #0f172a;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RESmil Web - Personal</title>
+    <style>
+        :root { --bg-color: #0f172a; --card-bg: #1e293b; --text-color: #f8fafc; --accent: #22d3ee; --border: #334155; --secondary: #94a3b8; --on-duty: #10b981; --off-duty: #ef4444; --warning: #f59e0b; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { width: 100%; overflow-x: hidden; background-color: var(--bg-color); color: var(--text-color); font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { padding: 15px; min-height: 100vh; display: flex; flex-direction: column; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 15px; }
+        h1 { font-size: 1.4rem; color: var(--accent); letter-spacing: 1px; }
+        nav { display: flex; gap: 10px; flex-wrap: wrap; width: 100%; order: 3; justify-content: center; }
+        @media (min-width: 1024px) { nav { width: auto; order: 2; } h1 { font-size: 1.5rem; } }
+        nav a { text-decoration: none; font-weight: 600; font-size: 0.85rem; padding: 8px 12px; color: white; border-radius: 6px; }
+        .active-nav { color: var(--accent) !important; background: rgba(34, 211, 238, 0.1); }
+
+        .tabs-container { display: flex; gap: 5px; margin-bottom: 20px; background: rgba(15, 23, 42, 0.5); padding: 5px; border-radius: 10px; width: fit-content; flex-wrap: wrap; }
+        .tab-btn { padding: 10px 20px; border: none; background: transparent; color: var(--secondary); font-weight: 700; cursor: pointer; border-radius: 8px; transition: 0.2s; font-size: 0.8rem; }
+        .tab-btn.active { background: var(--accent); color: #0f172a; }
+
+        .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: 100%; max-width: 1200px; margin: 0 auto 40px auto; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3); }
+        .table-wrapper { width: 100%; overflow-x: auto; margin-top: 15px; border-radius: 8px; border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; min-width: 700px; }
+        th { text-align: left; background: #334155; padding: 12px; font-size: 0.75rem; color: var(--secondary); text-transform: uppercase; }
+        td { padding: 12px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+        .status-pill { padding: 3px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: 700; }
+        .on-duty-pill { background: rgba(16, 185, 129, 0.1); color: var(--on-duty); }
+        .off-duty-pill { background: rgba(239, 68, 68, 0.1); color: var(--off-duty); }
+        .warning-pill { background: rgba(245, 158, 11, 0.1); color: var(--warning); }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+        .modal-content { background: var(--card-bg); width: 100%; max-width: 500px; border-radius: 16px; padding: 30px; border: 1px solid var(--border); max-height: 90vh; overflow-y: auto; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 15px; }
+        label { font-size: 0.75rem; color: var(--secondary); font-weight: 700; }
+        input, select, textarea { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; color: white; font-family: inherit; }
+        .btn-action { padding: 10px 20px; border-radius: 8px; font-weight: 700; cursor: pointer; border: none; font-size: 0.8rem; }
+        .btn-add { background: var(--accent); color: #0f172a; }
+        .btn-edit { background: transparent; border: 1px solid var(--accent); color: var(--accent); margin-right: 5px; }
+        .btn-delete { background: transparent; border: 1px solid var(--off-duty); color: var(--off-duty); }
+
+        .schedule-row { border-bottom: 1px solid var(--border); padding: 15px 0; }
+        .schedule-row:last-child { border-bottom: none; }
+        .schedule-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 10px; }
+        .schedule-item { background: rgba(15, 23, 42, 0.4); padding: 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.8rem; position: relative; }
+        .del-sched { position: absolute; top: 5px; right: 5px; color: var(--off-duty); cursor: pointer; font-weight: 800; font-size: 1rem; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🔥 RESmil</h1>
+        <div style="display: flex; align-items: center; gap: 15px; order: 2;">
+            <div style="text-align: right;"><p style="font-size: 0.85rem; font-weight: 600;">{{ user.username }}</p><p style="font-size: 0.65rem; color: var(--accent);">{{ user.role.upper() }}</p></div>
+            <a href="/logout" style="background: #ef4444; color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 0.75rem; font-weight: 700;">SALIR</a>
+        </div>
+        <nav>
+            <a href="/" class="{{ "active-nav" if page == "inventario" else "" }}">INVENTARIO</a>
+            <a href="/recetas" class="{{ "active-nav" if page == "recetas" else "" }}">RECETAS</a>
+            <a href="/personal" class="{{ "active-nav" if page == "personal" else "" }}">PERSONAL</a>
+            <a href="/eventos" class="{{ "active-nav" if page == "eventos" else "" }}">EVENTOS</a>
+            <a href="/compras" class="{{ "active-nav" if page == "compras" else "" }}">COMPRAS</a>
+            <a href="/carta" class="{{ "active-nav" if page == "carta" else "" }}">CARTA</a>
+            {% if user.role in ["admin", "owner"] %}<a href="/configuracion" class="{{ "active-nav" if page == "configuracion" else "" }}">CONFIGURACIÓN</a>{% endif %}
+        </nav>
+    </header>
+
+    <div class="card">
+        <div class="tabs-container">
+            <button class="tab-btn active" id="btn-hoy" onclick="switchTab('hoy')">Turno Hoy</button>
+            <button class="tab-btn" id="btn-gestion" onclick="switchTab('gestion')">Lista Personal</button>
+            <button class="tab-btn" id="btn-horarios" onclick="switchTab('horarios')">Gestión Horarios</button>
+        </div>
+
+        <!-- TAB 1: HOY -->
+        <div id="tab-hoy">
+            <h2 style="margin-bottom: 10px; font-size: 1.2rem;">👨‍🍳 Equipo en Turno (Hoy)</h2>
+            <div class="table-wrapper"><table id="table-hoy"><thead><tr><th>Trabajador</th><th>Cargo</th><th>Horario</th><th>Notas</th></tr></thead><tbody id="body-hoy"></tbody></table></div>
+        </div>
+
+        <!-- TAB 2: GESTIÓN PERSONAL -->
+        <div id="tab-gestion" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h2 style="font-size: 1.2rem;">👥 Registro de Trabajadores</h2>
+                {% if user.role in ["admin", "owner"] %}<button class="btn-action btn-add" onclick="openWorkerModal('add')">+ Nuevo</button>{% endif %}
+            </div>
+            <div class="table-wrapper"><table id="table-gestion"><thead><tr><th>Nombre</th><th>Cargo</th><th>Estatus</th><th>Acciones</th></tr></thead><tbody id="body-gestion"></tbody></table></div>
+        </div>
+
+        <!-- TAB 3: HORARIOS -->
+        <div id="tab-horarios" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h2 style="font-size: 1.2rem;">📅 Planificación Semanal</h2>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn-action btn-add" style="background: #25d366; color: white;" onclick="shareWhatsApp('all')">📲 WhatsApp Todos</button>
+                    {% if user.role in ["admin", "owner"] %}<button class="btn-action btn-add" onclick="openScheduleModal()">+ Asignar Turno/Descanso</button>{% endif %}
+                </div>
+            </div>
+            <div id="horarios-lista">Cargando planificación...</div>
+        </div>
+    </div>
+
+    <!-- Modales -->
+    <div id="modal-worker" class="modal"><div class="modal-content"><h3 id="worker-modal-title" style="margin-bottom: 20px; color: var(--accent);"></h3><form id="worker-form"><input type="hidden" id="worker-id"><div class="form-group"><label>NOMBRE</label><input type="text" id="w-nombre" required></div><div class="form-group"><label>CARGO</label><input type="text" id="w-cargo" required></div><div class="form-group"><label>INGRESO</label><input type="date" id="w-fecha"></div><div class="form-group"><label>ESTATUS</label><select id="w-estatus"><option value="activo">Activo</option><option value="inactivo">Inactivo</option><option value="vacaciones">Vacaciones</option></select></div><div style="display: flex; gap: 10px;"><button type="submit" class="btn-action btn-add" style="flex: 1;">Guardar</button><button type="button" class="btn-action" onclick="closeModal('modal-worker')" style="background: #334155; color: white;">Cerrar</button></div></form></div></div>
+
+    <div id="modal-schedule" class="modal"><div class="modal-content"><h3 style="margin-bottom: 20px; color: var(--accent);">Asignar Turno o Actividad</h3><form id="schedule-form"><div class="form-group"><label>TRABAJADOR</label><select id="s-trabajador" required></select></div><div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;"><div class="form-group"><label>FECHA INICIO</label><input type="date" id="s-fecha-inicio" required></div><div class="form-group"><label>FECHA FIN</label><input type="date" id="s-fecha-fin" required></div></div><div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;"><div class="form-group"><label>INICIO</label><input type="time" id="s-inicio" value="08:00"></div><div class="form-group"><label>FIN</label><input type="time" id="s-fin" value="16:00"></div></div><div class="form-group"><label>TIPO</label><select id="s-tipo"><option value="trabajo">Turno Normal</option><option value="descanso">Descanso</option><option value="vacaciones">Vacaciones</option><option value="permiso">Permiso Especial</option></select></div><div class="form-group"><label>NOTAS (OPCIONAL)</label><textarea id="s-desc" rows="2"></textarea></div><div style="display: flex; gap: 10px;"><button type="submit" class="btn-action btn-add" style="flex: 1;">Registrar</button><button type="button" class="btn-action" onclick="closeModal('modal-schedule')" style="background: #334155; color: white;">Cerrar</button></div></form></div></div>
+
+    <script>
+        const userRole = "{{ user.role }}";
+        let trabajadoresCache = [];
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`btn-${tab}`).classList.add('active');
+            ['hoy', 'gestion', 'horarios'].forEach(t => document.getElementById(`tab-${t}`).style.display = t === tab ? 'block' : 'none');
+            if(tab === 'gestion') fetchTrabajadores(); else if(tab === 'horarios') fetchHorarios(); else fetchHoy();
+        }
+
+        async function fetchHoy() {
+            const res = await fetch('/api/personal/hoy'); const data = await res.json();
+            document.getElementById('body-hoy').innerHTML = data.map(p => `<tr><td><strong style="color: white;">${p.nombre}</strong></td><td>${p.cargo}</td><td><span class="status-pill ${!['LIBRE','DESCANSO'].includes(p.tipo.toUpperCase()) ? 'on-duty-pill' : 'off-duty-pill'}">${p.inicio} - ${p.fin}</span></td><td>${p.notas}</td></tr>`).join('');
+        }
+
+        async function fetchTrabajadores() {
+            const res = await fetch('/api/personal/trabajadores'); trabajadoresCache = await res.json();
+            document.getElementById('body-gestion').innerHTML = trabajadoresCache.map(t => `<tr><td><strong>${t.nombre}</strong></td><td>${t.cargo}</td><td><span class="status-pill ${t.estatus === 'activo' ? 'on-duty-pill' : 'off-duty-pill'}">${t.estatus}</span></td><td>${(userRole === 'admin' || userRole === 'owner') ? `<button class="btn-action btn-edit" onclick='openWorkerModal("edit", ${JSON.stringify(t)})'>Editar</button><button class="btn-action btn-delete" onclick="eliminarTrabajador(${t.id})">Borrar</button>` : '-'}</td></tr>`).join('');
+        }
+
+        async function fetchHorarios() {
+            const res = await fetch('/api/personal/horarios'); const data = await res.json();
+            const container = document.getElementById('horarios-lista');
+            container.innerHTML = data.map(t => `
+                <div class="schedule-row">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                        <div style="font-weight: 700; color: var(--accent);">${t.nombre} <small style="font-weight: normal; color: var(--secondary)">(${t.cargo})</small></div>
+                        <button class="btn-action" style="padding: 4px 10px; font-size: 0.65rem; background: rgba(37, 211, 102, 0.2); color: #25d366; border: 1px solid #25d366;" onclick="shareWhatsApp(${t.trabajador_id})">📲 WhatsApp</button>
+                    </div>
+                    <div class="schedule-grid">
+                        ${t.horarios.length ? t.horarios.map(h => {
+                            const isTurno = ['trabajo', 'turno'].includes(h.tipo.toLowerCase());
+                            return `<div class="schedule-item">
+                                <div style="font-weight: 700;">${h.fecha.substring(5)}</div>
+                                <div style="color: ${isTurno ? 'var(--on-duty)' : 'var(--warning)'}">${isTurno ? h.inicio + '-' + h.fin : h.tipo.toUpperCase()}</div>
+                                ${ (userRole === 'admin' || userRole === 'owner') ? `<span class="del-sched" onclick="eliminarHorario(${h.id})">&times;</span>` : '' }
+                            </div>`;
+                        }).join('') : '<div style="color: var(--secondary); font-size: 0.75rem;">Sin turnos asignados</div>'}
+                    </div>
+                </div>`).join('');
+        }
+
+        async function shareWhatsApp(id) {
+            const url = id === 'all' ? '/api/personal/whatsapp' : `/api/personal/whatsapp?id=${id}`;
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                if (data.success) {
+                    window.open(data.whatsapp_url, '_blank');
+                } else {
+                    alert("Error: " + data.error);
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Error de conexión");
+            }
+        }
+
+        function openWorkerModal(mode, data = null) {
+            document.getElementById('modal-worker').style.display = 'flex';
+            document.getElementById('worker-modal-title').innerText = mode === 'add' ? 'Registrar Trabajador' : 'Actualizar Datos';
+            if(data) { document.getElementById('worker-id').value = data.id; document.getElementById('w-nombre').value = data.nombre; document.getElementById('w-cargo').value = data.cargo; document.getElementById('w-fecha').value = data.fecha_ingreso; document.getElementById('w-estatus').value = data.estatus; }
+            else { document.getElementById('worker-form').reset(); document.getElementById('w-fecha').value = new Date().toISOString().split('T')[0]; document.getElementById('worker-id').value = ''; }
+        }
+
+        function openScheduleModal() {
+            document.getElementById('modal-schedule').style.display = 'flex';
+            const select = document.getElementById('s-trabajador');
+            select.innerHTML = trabajadoresCache.map(t => `<option value="${t.id}">${t.nombre}</option>`).join('');
+            const hoy = new Date().toISOString().split('T')[0];
+            document.getElementById('s-fecha-inicio').value = hoy;
+            document.getElementById('s-fecha-fin').value = hoy;
+        }
+
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        document.getElementById('worker-form').onsubmit = async (e) => {
+            e.preventDefault(); const id = document.getElementById('worker-id').value;
+            const payload = { nombre: document.getElementById('w-nombre').value, cargo: document.getElementById('w-cargo').value, fecha_ingreso: document.getElementById('w-fecha').value, estatus: document.getElementById('w-estatus').value };
+            const res = await fetch(id ? `/api/personal/trabajadores/${id}` : '/api/personal/trabajadores', { method: id ? 'PUT' : 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+            if(res.ok) { closeModal('modal-worker'); fetchTrabajadores(); }
+        };
+
+        document.getElementById('schedule-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const payload = { 
+                trabajador_id: document.getElementById('s-trabajador').value, 
+                fecha_inicio: document.getElementById('s-fecha-inicio').value, 
+                fecha_fin: document.getElementById('s-fecha-fin').value, 
+                hora_inicio: document.getElementById('s-inicio').value, 
+                hora_fin: document.getElementById('s-fin').value, 
+                tipo_actividad: document.getElementById('s-tipo').value, 
+                descripcion: document.getElementById('s-desc').value 
+            };
+            const res = await fetch('/api/personal/horarios', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+            if(res.ok) { closeModal('modal-schedule'); fetchHorarios(); }
+            else { const err = await res.json(); alert("Error: " + err.error); }
+        };
+
+        async function eliminarHorario(id) { if(confirm('¿Borrar este turno?')) { const res = await fetch(`/api/personal/horarios/${id}`, { method: 'DELETE' }); if(res.ok) fetchHorarios(); } }
+        async function eliminarTrabajador(id) { if(confirm('¿Eliminar definitivamente?')) { const res = await fetch(`/api/personal/trabajadores/${id}`, { method: 'DELETE' }); if(res.ok) fetchTrabajadores(); } }
+
+        fetchHoy(); fetchTrabajadores(); // Precarga para el modal
+    </script>
+</body>
+</html>

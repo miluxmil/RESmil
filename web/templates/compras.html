@@ -1,0 +1,289 @@
+<!--
+# RESmil - Sistema de Gestión para Cocina
+# Copyright (C) 2026 miluxmil
+# Licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later)
+# See the LICENSE file for details.
+-->
+<!DOCTYPE html>
+<html lang="es" style="background-color: #0f172a;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RESmil Web - Compras</title>
+    <style>
+        :root { --bg-color: #0f172a; --card-bg: #1e293b; --text-color: #f8fafc; --accent: #22d3ee; --border: #334155; --secondary: #94a3b8; --success: #10b981; --warning: #f59e0b; --danger: #ef4444; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { width: 100%; overflow-x: hidden; background-color: var(--bg-color); color: var(--text-color); font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { padding: 15px; min-height: 100vh; display: flex; flex-direction: column; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 15px; }
+        h1 { font-size: 1.4rem; color: var(--accent); letter-spacing: 1px; }
+        nav { display: flex; gap: 10px; flex-wrap: wrap; width: 100%; order: 3; justify-content: center; }
+        @media (min-width: 1024px) { nav { width: auto; order: 2; } h1 { font-size: 1.5rem; } }
+        nav a { text-decoration: none; font-weight: 600; font-size: 0.85rem; padding: 8px 12px; color: white; border-radius: 6px; }
+        .active-nav { color: var(--accent) !important; background: rgba(34, 211, 238, 0.1); }
+
+        .tabs-container { display: flex; gap: 5px; margin-bottom: 20px; background: rgba(15, 23, 42, 0.5); padding: 5px; border-radius: 10px; width: fit-content; }
+        .tab-btn { padding: 10px 20px; border: none; background: transparent; color: var(--secondary); font-weight: 700; cursor: pointer; border-radius: 8px; transition: 0.2s; font-size: 0.8rem; }
+        .tab-btn.active { background: var(--accent); color: #0f172a; }
+
+        .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: 100%; max-width: 1200px; margin: 0 auto 40px auto; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3); }
+        .actions-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 10px; }
+        .btn-main { background: var(--accent); color: #0f172a; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 800; cursor: pointer; font-size: 0.8rem; text-transform: uppercase; }
+        
+        .list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+        .list-card { background: rgba(15, 23, 42, 0.3); border: 1px solid var(--border); border-radius: 12px; padding: 20px; transition: border-color 0.2s; }
+        .list-card:hover { border-color: var(--accent); }
+        
+        .status-badge { padding: 4px 10px; border-radius: 6px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; border: 1px solid transparent; }
+        .status-GENERADA, .status-PENDIENTE { background: rgba(245, 158, 11, 0.1); color: var(--warning); border-color: var(--warning); }
+        .status-SURTIDA, .status-COMPLETADA { background: rgba(16, 185, 129, 0.1); color: var(--success); border-color: var(--success); }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+        .modal-content { background: var(--card-bg); width: 100%; max-width: 800px; border-radius: 16px; padding: 30px; border: 1px solid var(--border); max-height: 90vh; overflow-y: auto; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th { text-align: left; padding: 12px; border-bottom: 2px solid var(--border); font-size: 0.75rem; color: var(--secondary); text-transform: uppercase; }
+        td { padding: 12px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+        
+        .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 15px; }
+        label { font-size: 0.7rem; color: var(--secondary); font-weight: 700; }
+        input, select { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; color: white; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🔥 RESmil</h1>
+        <div style="display: flex; align-items: center; gap: 15px; order: 2;">
+            <div style="text-align: right;"><p style="font-size: 0.85rem; font-weight: 600;">{{ user.username }}</p><p style="font-size: 0.65rem; color: var(--accent);">{{ user.role.upper() }}</p></div>
+            <a href="/logout" style="background: #ef4444; color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 0.75rem; font-weight: 700;">SALIR</a>
+        </div>
+        <nav>
+            <a href="/" class="{{ "active-nav" if page == "inventario" else "" }}">INVENTARIO</a>
+            <a href="/recetas" class="{{ "active-nav" if page == "recetas" else "" }}">RECETAS</a>
+            <a href="/personal" class="{{ "active-nav" if page == "personal" else "" }}">PERSONAL</a>
+            <a href="/eventos" class="{{ "active-nav" if page == "eventos" else "" }}">EVENTOS</a>
+            <a href="/compras" class="{{ "active-nav" if page == "compras" else "" }}">COMPRAS</a>
+            <a href="/carta" class="{{ "active-nav" if page == "carta" else "" }}">CARTA</a>
+            {% if user.role in ["admin", "owner"] %}<a href="/configuracion" class="{{ "active-nav" if page == "configuracion" else "" }}">CONFIGURACIÓN</a>{% endif %}
+        </nav>
+    </header>
+
+    <div class="card">
+        <div class="tabs-container">
+            <button class="tab-btn active" id="btn-listas" onclick="switchTab('listas')">Listas Pedidos</button>
+            <button class="tab-btn" id="btn-compras" onclick="switchTab('compras')">Compras Realizadas</button>
+        </div>
+
+        <!-- TAB 1: LISTAS -->
+        <div id="tab-listas">
+            <div class="actions-bar">
+                <h2 style="font-size: 1.2rem;">🛒 Listas de Abastecimiento</h2>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn-main" onclick="openPersModal()">+ Lista Personalizada</button>
+                    <button class="btn-main" style="background:var(--success); color:#0f172a;" onclick="generarPorStock()">⚡ Stock Mínimo</button>
+                </div>
+            </div>
+            <div id="grid-listas" class="list-grid"></div>
+        </div>
+
+        <!-- TAB 2: COMPRAS REALIZADAS -->
+        <div id="tab-compras" style="display: none;">
+            <div class="actions-bar">
+                <h2 style="font-size: 1.2rem;">🧾 Historial de Compras</h2>
+                <button class="btn-main" onclick="openCompraModal()">+ Registrar Compra Manual</button>
+            </div>
+            <div class="table-wrapper"><table><thead><tr><th>Fecha</th><th>Proveedor</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="body-compras"></tbody></table></div>
+        </div>
+    </div>
+
+    <!-- Modales -->
+    <div id="modal" class="modal"><div class="modal-content"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;"><h3 id="modal-title" style="color:var(--accent)"></h3><button onclick="closeModal()" style="background:transparent; border:none; color:white; font-size:1.5rem; cursor:pointer;">&times;</button></div><div id="modal-body"></div></div></div>
+
+    <script>
+        const userRole = "{{ user.role }}";
+        let cachePresentaciones = [];
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`btn-${tab}`).classList.add('active');
+            document.getElementById('tab-listas').style.display = tab === 'listas' ? 'block' : 'none';
+            document.getElementById('tab-compras').style.display = tab === 'compras' ? 'block' : 'none';
+            if(tab === 'compras') fetchComprasRealizadas(); else fetchListas();
+        }
+
+        async function fetchListas() {
+            const res = await fetch('/api/compras/listas'); const data = await res.json();
+            document.getElementById('grid-listas').innerHTML = data.map(l => `
+                <div class="list-card">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:15px;">
+                        <strong style="cursor:pointer" onclick="verItemsLista(${l.id}, '${l.codigo}')">${l.codigo}</strong>
+                        <span class="status-badge status-${l.estado}">${l.estado}</span>
+                    </div>
+                    <p style="font-size:0.8rem; color:var(--secondary)">📅 ${l.fecha.substring(0,10)} | 👤 ${l.usuario}</p>
+                    <div style="display:flex; gap:10px; margin-top:15px; border-top:1px solid var(--border); padding-top:15px;">
+                        ${l.estado === 'GENERADA' && ['admin','owner','financiero'].includes(userRole) ? `<button class="btn-main" style="padding:5px 10px; font-size:0.7rem; flex:1;" onclick="surtirLista(${l.id})">Surtir</button>` : ''}
+                        <button class="btn-main" style="background:#334155; color:white; padding:5px 10px; font-size:0.7rem; flex:1;" onclick="verItemsLista(${l.id}, '${l.codigo}')">Ver</button>
+                    </div>
+                </div>`).join('');
+        }
+
+        async function fetchComprasRealizadas() {
+            const res = await fetch('/api/compras/realizadas'); const data = await res.json();
+            document.getElementById('body-compras').innerHTML = data.map(c => `
+                <tr><td>${c.fecha}</td><td><strong>${c.proveedor}</strong></td><td style="color:var(--accent); font-weight:700;">${c.total}</td>
+                <td><span class="status-badge status-${c.estado}">${c.estado}</span></td>
+                <td><button class="btn-main" style="padding:5px 10px; font-size:0.7rem;" onclick="verItemsCompra(${c.id})">Detalles</button></td></tr>`).join('');
+        }
+
+        async function verItemsLista(id, codigo) {
+            document.getElementById('modal').style.display='flex'; document.getElementById('modal-title').innerText=`Pedido: ${codigo}`;
+            const res = await fetch(`/api/compras/listas/${id}/items`); const items = await res.json();
+            document.getElementById('modal-body').innerHTML = `<table><thead><tr><th>Producto</th><th>Cant.</th><th>Proveedor</th></tr></thead><tbody>${items.map(i => `<tr><td><strong>${i.producto_nombre}</strong><br><small>${i.presentacion_nombre}</small></td><td style="color:var(--accent); font-weight:700;">${i.cantidad_pedida} ${i.unidad}</td><td>${i.proveedor_nombre || 'N/A'}</td></tr>`).join('')}</tbody></table>`;
+        }
+
+        async function openPersModal() {
+            document.getElementById('modal').style.display='flex'; document.getElementById('modal-title').innerText='Crear Lista Personalizada';
+            
+            // Cargar proveedores y productos
+            const [resProv, resPres] = await Promise.all([
+                fetch('/api/proveedores'),
+                fetch('/api/inventario')
+            ]);
+            const provs = await resProv.json();
+            cachePresentaciones = await resPres.json();
+            
+            document.getElementById('modal-body').innerHTML = `
+                <div class="form-group"><label>CÓDIGO (OPCIONAL)</label><input type="text" id="l-codigo" placeholder="Ej: EVENTO-BODA-1503"></div>
+                
+                <div style="border:1px solid var(--border); border-radius:8px; padding:15px; margin-bottom:15px; background: rgba(0,0,0,0.1);">
+                    <div class="form-group">
+                        <label>1. SELECCIONAR PROVEEDOR</label>
+                        <select id="l-prov-filter" onchange="filterProds(this.value)">
+                            <option value="all">-- Todos los Proveedores --</option>
+                            ${provs.map(p => `<option value="${p.nombre}">${p.nombre}</option>`).join('')}
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>2. PRODUCTO</label>
+                        <select id="l-prod">
+                            ${cachePresentaciones.map(p => `<option value="${p.id}">${p.producto} - ${p.presentacion}</option>`).join('')}
+                        </select>
+                    </div>
+                    
+                    <div class="form-group"><label>3. CANTIDAD</label><input type="number" id="l-cant" value="1" step="0.01"></div>
+                    <button class="btn-main" style="width:100%" onclick="addItemLista()">+ Agregar al Pedido</button>
+                </div>
+                
+                <div id="lista-items-list" style="max-height:200px; overflow-y:auto; margin-bottom:15px; border-radius: 8px;"></div>
+                <button class="btn-main" style="width:100%; background:var(--success); color:#0f172a;" onclick="guardarLista()">💾 GENERAR LISTA DE PEDIDO</button>
+            `;
+            window.listaItems = [];
+        }
+
+        function filterProds(providerName) {
+            const select = document.getElementById('l-prod');
+            let filtered = cachePresentaciones;
+            
+            if (providerName !== 'all') {
+                filtered = cachePresentaciones.filter(p => p.proveedores && p.proveedores.includes(providerName));
+            }
+            
+            if (filtered.length === 0) {
+                select.innerHTML = '<option value="">No hay productos para este proveedor</option>';
+            } else {
+                select.innerHTML = filtered.map(p => `<option value="${p.id}">${p.producto} - ${p.presentacion}</option>`).join('');
+            }
+        }
+
+        function addItemLista() {
+            const sel = document.getElementById('l-prod');
+            const item = { presentacion_id: sel.value, nombre: sel.options[sel.selectedIndex].text, cantidad: document.getElementById('l-cant').value };
+            window.listaItems.push(item);
+            document.getElementById('lista-items-list').innerHTML = window.listaItems.map((i,idx) => `<div style="display:flex; justify-content:space-between; padding:8px; border-bottom:1px solid var(--border); font-size:0.8rem;"><span>${i.nombre} (x${i.cantidad})</span><button onclick="window.listaItems.splice(${idx},1); addItemLista();" style="background:transparent; border:none; color:var(--danger); cursor:pointer;">&times;</button></div>`).join('');
+            if(window.listaItems.length === 0) document.getElementById('lista-items-list').innerHTML = '';
+        }
+
+        async function guardarLista() {
+            if(window.listaItems.length === 0) return alert('Agregue al menos un producto');
+            const payload = { codigo: document.getElementById('l-codigo').value, items: window.listaItems };
+            const res = await fetch('/api/compras/listas', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+            if(res.ok) { closeModal(); fetchListas(); } else alert('Error al crear lista');
+        }
+
+        async function openCompraModal() {
+            document.getElementById('modal').style.display='flex'; document.getElementById('modal-title').innerText='Registrar Compra Manual';
+            
+            // Cargar datos
+            const [resProv, resPres] = await Promise.all([
+                fetch('/api/proveedores'),
+                fetch('/api/inventario')
+            ]);
+            const provs = await resProv.json();
+            cachePresentaciones = await resPres.json();
+            
+            document.getElementById('modal-body').innerHTML = `
+                <div class="form-group">
+                    <label>1. SELECCIONAR PROVEEDOR</label>
+                    <select id="c-prov" onchange="filterProdsPurchase(this.options[this.selectedIndex].text)">
+                        <option value="">-- Seleccione Proveedor --</option>
+                        ${provs.map(p => `<option value="${p.id}">${p.nombre}</option>`).join('')}
+                    </select>
+                </div>
+                
+                <div style="border:1px solid var(--border); border-radius:8px; padding:15px; margin-bottom:15px; background: rgba(0,0,0,0.1);">
+                    <div class="form-group">
+                        <label>2. PRODUCTO</label>
+                        <select id="c-prod">
+                            <option value="">-- Seleccione primero un proveedor --</option>
+                        </select>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div class="form-group"><label>CANTIDAD</label><input type="number" id="c-cant" value="1" step="0.01"></div>
+                        <div class="form-group"><label>PRECIO UNIT.</label><input type="number" id="c-precio" value="0" step="0.01"></div>
+                    </div>
+                    <button class="btn-main" style="width:100%" onclick="addItemCompra()">+ Agregar a la Compra</button>
+                </div>
+                <div id="compra-items-list" style="max-height:200px; overflow-y:auto; margin-bottom:15px;"></div>
+                <button class="btn-main" style="width:100%; background:var(--success); color:#0f172a;" onclick="guardarCompra()">💾 FINALIZAR Y ACTUALIZAR STOCK</button>
+            `;
+            window.compraItems = [];
+        }
+
+        function filterProdsPurchase(providerName) {
+            const select = document.getElementById('c-prod');
+            if (!providerName || providerName.includes('--')) {
+                select.innerHTML = '<option value="">-- Seleccione primero un proveedor --</option>';
+                return;
+            }
+            
+            const filtered = cachePresentaciones.filter(p => p.proveedores && p.proveedores.includes(providerName));
+            
+            if (filtered.length === 0) {
+                select.innerHTML = '<option value="">No hay productos registrados para este proveedor</option>';
+            } else {
+                select.innerHTML = filtered.map(p => `<option value="${p.id}">${p.producto} - ${p.presentacion}</option>`).join('');
+            }
+        }
+
+        function addItemCompra() {
+            const sel = document.getElementById('c-prod');
+            const item = { presentacion_id: sel.value, nombre: sel.options[sel.selectedIndex].text, cantidad: document.getElementById('c-cant').value, precio: document.getElementById('c-precio').value };
+            window.compraItems.push(item);
+            document.getElementById('compra-items-list').innerHTML = window.compraItems.map((i,idx) => `<div style="display:flex; justify-content:space-between; padding:8px; border-bottom:1px solid var(--border); font-size:0.8rem;"><span>${i.nombre} (x${i.cantidad})</span><strong>$${(i.cantidad*i.precio).toFixed(2)}</strong></div>`).join('');
+        }
+
+        async function guardarCompra() {
+            if(window.compraItems.length === 0) return alert('Agregue al menos un producto');
+            const payload = { proveedor_id: document.getElementById('c-prov').value, items: window.compraItems };
+            const res = await fetch('/api/compras/registrar', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+            if(res.ok) { closeModal(); switchTab('compras'); } else alert('Error al registrar');
+        }
+
+        async function surtirLista(id) { if(confirm('¿Confirmar surtido completo?')) { const res = await fetch(`/api/compras/listas/${id}/surtir`, {method:'POST'}); if(res.ok) fetchListas(); } }
+        async function generarPorStock() { if(confirm('¿Generar pedido por stock mínimo?')) { const res = await fetch('/api/compras/generar_stock_minimo', {method:'POST'}); if(res.ok) fetchListas(); else alert('No hay productos bajo stock'); } }
+        function closeModal() { document.getElementById('modal').style.display='none'; }
+        fetchListas();
+    </script>
+</body>
+</html>

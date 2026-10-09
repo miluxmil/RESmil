@@ -1,0 +1,220 @@
+<!--
+# RESmil - Sistema de Gestión para Cocina
+# Copyright (C) 2026 miluxmil
+# Licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later)
+# See the LICENSE file for details.
+-->
+<!DOCTYPE html>
+<html lang="es" style="background-color: #0f172a;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RESmil Web - Gestión de Usuarios</title>
+    <style>
+        :root { --bg-color: #0f172a; --card-bg: #1e293b; --text-color: #f8fafc; --accent: #22d3ee; --border: #334155; --secondary: #94a3b8; --success: #10b981; --danger: #ef4444; --warning: #f59e0b; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { width: 100%; overflow-x: hidden; background-color: var(--bg-color); color: var(--text-color); font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { padding: 15px; min-height: 100vh; display: flex; flex-direction: column; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 15px; }
+        h1 { font-size: 1.4rem; color: var(--accent); letter-spacing: 1px; }
+        nav { display: flex; gap: 10px; flex-wrap: wrap; width: 100%; order: 3; justify-content: center; }
+        @media (min-width: 1024px) { nav { width: auto; order: 2; } h1 { font-size: 1.5rem; } }
+        nav a { text-decoration: none; font-weight: 600; font-size: 0.85rem; padding: 8px 12px; color: white; border-radius: 6px; }
+        .active-nav { color: var(--accent) !important; background: rgba(34, 211, 238, 0.1); }
+
+        .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px; max-width: 1200px; margin: 0 auto 20px auto; width: 100%; }
+        .actions-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .btn-main { background: var(--accent); color: #0f172a; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 800; cursor: pointer; font-size: 0.8rem; text-transform: uppercase; }
+        
+        .user-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .user-card { background: rgba(15, 23, 42, 0.3); border: 1px solid var(--border); border-radius: 12px; padding: 20px; position: relative; }
+        .user-card.inactive { opacity: 0.6; filter: grayscale(0.5); }
+        .role-badge { font-size: 0.65rem; padding: 3px 8px; border-radius: 4px; font-weight: 800; text-transform: uppercase; margin-bottom: 10px; display: inline-block; }
+        .role-owner { background: #d946ef; color: white; }
+        .role-admin { background: #f43f5e; color: white; }
+        .role-financiero { background: #3b82f6; color: white; }
+        .role-operativo { background: #10b981; color: white; }
+
+        .user-name { font-size: 1.1rem; font-weight: 700; color: white; margin-bottom: 5px; }
+        .user-id { font-size: 0.75rem; color: var(--secondary); margin-bottom: 15px; }
+        .user-details { font-size: 0.85rem; color: #cbd5e1; margin-bottom: 20px; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+        .modal-content { background: var(--card-bg); width: 100%; max-width: 500px; border-radius: 16px; padding: 30px; border: 1px solid var(--border); max-height: 90vh; overflow-y: auto; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 15px; }
+        label { font-size: 0.7rem; color: var(--secondary); font-weight: 700; }
+        input, select { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; color: white; }
+        
+        .btn-action { padding: 6px 12px; border-radius: 6px; font-weight: 700; cursor: pointer; border: none; font-size: 0.7rem; text-transform: uppercase; margin-right: 5px; }
+        .btn-edit { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
+        .btn-del { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+        .btn-toggle { background: transparent; border: 1px solid var(--warning); color: var(--warning); }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🔥 RESmil</h1>
+        <div style="display: flex; align-items: center; gap: 15px; order: 2;">
+            <div style="text-align: right;"><p style="font-size: 0.85rem; font-weight: 600;">{{ user.username }}</p><p style="font-size: 0.65rem; color: var(--accent);">{{ user.role.upper() }}</p></div>
+            <a href="/logout" style="background: #ef4444; color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 0.75rem; font-weight: 700;">SALIR</a>
+        </div>
+        <nav>
+            <a href="/" class="{{ "active-nav" if page == "inventario" else "" }}">INVENTARIO</a>
+            <a href="/recetas" class="{{ "active-nav" if page == "recetas" else "" }}">RECETAS</a>
+            <a href="/personal" class="{{ "active-nav" if page == "personal" else "" }}">PERSONAL</a>
+            <a href="/eventos" class="{{ "active-nav" if page == "eventos" else "" }}">EVENTOS</a>
+            <a href="/compras" class="{{ "active-nav" if page == "compras" else "" }}">COMPRAS</a>
+            <a href="/carta" class="{{ "active-nav" if page == "carta" else "" }}">CARTA</a>
+            {% if user.role in ["admin", "owner"] %}<a href="/configuracion" class="{{ "active-nav" if page == "configuracion" else "" }}">CONFIGURACIÓN</a>{% endif %}
+        </nav>
+    </header>
+
+    <div class="card">
+        <div class="actions-bar">
+            <h2 style="font-size: 1.3rem;">👥 Gestión de Usuarios</h2>
+            <button class="btn-main" onclick="openUserModal('add')">+ Nuevo Usuario</button>
+        </div>
+        <div id="users-grid" class="user-grid">Cargando usuarios...</div>
+    </div>
+
+    <!-- MODAL USUARIO -->
+    <div id="modal-user" class="modal"><div class="modal-content">
+        <h3 id="modal-title" style="margin-bottom:20px; color:var(--accent);">Nuevo Usuario</h3>
+        <form id="form-user">
+            <input type="hidden" id="u-id">
+            <div id="new-user-fields">
+                <div class="form-group"><label>NOMBRE DE USUARIO (LOGIN)</label><input type="text" id="u-login" required></div>
+                <div class="form-group"><label>CONTRASEÑA</label><input type="password" id="u-pass" placeholder="••••••••"></div>
+            </div>
+            <div class="form-group"><label>NOMBRE PERSONAL</label><input type="text" id="u-nombre" placeholder="Ej: Juan Pérez"></div>
+            <div class="form-group"><label>CARGO EN COCINA</label><input type="text" id="u-cargo" placeholder="Ej: Chef Ejecutivo"></div>
+            <div class="form-group"><label>ROL DEL SISTEMA</label>
+                <select id="u-role">
+                    <option value="operativo">Operativo (Solo lectura/inv)</option>
+                    <option value="financiero">Financiero (Costos/Precios)</option>
+                    <option value="admin">Administrador (Gestión total)</option>
+                    {% if user.role == 'owner' %}<option value="owner">Owner (Sistema total)</option>{% endif %}
+                </select>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button type="submit" class="btn-main" style="flex:1;">Guardar Usuario</button>
+                <button type="button" class="btn-main" onclick="closeModal()" style="background:#334155; color:white;">Cancelar</button>
+            </div>
+        </form>
+    </div></div>
+
+    <script>
+        const currentUserRole = "{{ user.role }}";
+        const currentUsername = "{{ user.username }}";
+
+        async function fetchUsers() {
+            try {
+                const res = await fetch('/api/usuarios');
+                const users = await res.json();
+                const grid = document.getElementById('users-grid');
+                
+                grid.innerHTML = users.map(u => `
+                    <div class="user-card ${u.active ? '' : 'inactive'}">
+                        <span class="role-badge role-${u.role}">${u.role}</span>
+                        <div class="user-name">${u.username} ${u.username === currentUsername ? '(Tú)' : ''}</div>
+                        <div class="user-id">ID: ${u.id} • Desde: ${u.created_at.substring(0,10)}</div>
+                        <div class="user-details">
+                            <strong>Personal:</strong> ${u.nombre_personal || '-'}<br>
+                            <strong>Cargo:</strong> ${u.cargo || '-'}<br>
+                            <strong>Estatus:</strong> ${u.active ? '<span style="color:var(--success)">Activo</span>' : '<span style="color:var(--danger)">Inactivo</span>'}
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:5px;">
+                            <button class="btn-action btn-edit" onclick='openUserModal("edit", ${JSON.stringify(u)})'>Editar</button>
+                            ${u.role !== 'owner' ? `<button class="btn-toggle" onclick="toggleUser(${u.id}, ${!u.active})">${u.active ? 'Desactivar' : 'Activar'}</button>` : ''}
+                            ${(u.role !== 'owner' && u.username !== currentUsername) ? `<button class="btn-action btn-del" onclick="deleteUser(${u.id})">Eliminar</button>` : ''}
+                        </div>
+                    </div>
+                `).join('');
+            } catch (e) {
+                console.error(e);
+                document.getElementById('users-grid').innerHTML = 'Error al cargar usuarios.';
+            }
+        }
+
+        function openUserModal(mode, data = null) {
+            document.getElementById('modal-user').style.display = 'flex';
+            const title = document.getElementById('modal-title');
+            const newFields = document.getElementById('new-user-fields');
+            const passField = document.getElementById('u-pass');
+            
+            if (mode === 'add') {
+                title.innerText = 'Nuevo Usuario';
+                document.getElementById('form-user').reset();
+                document.getElementById('u-id').value = '';
+                newFields.style.display = 'block';
+                document.getElementById('u-login').required = true;
+                passField.required = true;
+            } else {
+                title.innerText = `Editar: ${data.username}`;
+                document.getElementById('u-id').value = data.id;
+                document.getElementById('u-nombre').value = data.nombre_personal || '';
+                document.getElementById('u-cargo').value = data.cargo || '';
+                document.getElementById('u-role').value = data.role;
+                newFields.style.display = 'none'; // No cambiamos username en edición por simplicidad
+                document.getElementById('u-login').required = false;
+                passField.required = false;
+                passField.placeholder = "Dejar en blanco para no cambiar";
+            }
+        }
+
+        document.getElementById('form-user').onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('u-id').value;
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `/api/usuarios/${id}` : '/api/usuarios';
+            
+            const payload = {
+                nombre_personal: document.getElementById('u-nombre').value,
+                cargo: document.getElementById('u-cargo').value,
+                role: document.getElementById('u-role').value,
+                password: document.getElementById('u-pass').value
+            };
+            
+            if (!id) payload.username = document.getElementById('u-login').value;
+
+            const res = await fetch(url, {
+                method,
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                closeModal();
+                fetchUsers();
+            } else {
+                const err = await res.json();
+                alert(err.error || "Error al procesar");
+            }
+        };
+
+        async function toggleUser(id, active) {
+            const res = await fetch(`/api/usuarios/${id}/toggle_active`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({active})
+            });
+            if (res.ok) fetchUsers();
+        }
+
+        async function deleteUser(id) {
+            if (confirm('¿ELIMINAR DEFINITIVAMENTE A ESTE USUARIO?')) {
+                const res = await fetch(`/api/usuarios/${id}`, {method: 'DELETE'});
+                if (res.ok) fetchUsers();
+                else {
+                    const err = await res.json();
+                    alert(err.error);
+                }
+            }
+        }
+
+        function closeModal() { document.getElementById('modal-user').style.display = 'none'; }
+        
+        document.addEventListener('DOMContentLoaded', fetchUsers);
+    </script>
+</body>
+</html>
