@@ -15,36 +15,17 @@ class ProductosRepository:
     def crear(self, nombre, descripcion=None, rendimiento=1.0):
         conn = get_connection()
         try:
-            # Serialize number allocation and product creation across processes.
-            conn.execute("BEGIN IMMEDIATE")
-            conn.execute(
-                """
-                UPDATE secuencia_productos
-                SET ultimo_numero = ultimo_numero + 1
-                WHERE id = 1
-                """
-            )
-            secuencia = conn.execute(
-                "SELECT ultimo_numero FROM secuencia_productos WHERE id = 1"
-            ).fetchone()
-            if secuencia is None:
-                raise RuntimeError(
-                    "La secuencia de productos no está inicializada. "
-                    "Ejecute init_db() antes de registrar productos."
-                )
-            numero_producto = secuencia[0]
             fecha = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             cursor = conn.execute(
                 """
                 INSERT INTO productos
-                (nombre, descripcion, rendimiento, fecha_registro, numero_producto)
-                VALUES (?, ?, ?, ?, ?)
+                (nombre, descripcion, rendimiento, fecha_registro)
+                VALUES (?, ?, ?, ?)
                 """,
-                (nombre, descripcion, rendimiento, fecha, numero_producto),
+                (nombre, descripcion, rendimiento, fecha),
             )
-            producto_id = cursor.lastrowid
             conn.commit()
-            return producto_id
+            return cursor.lastrowid
         except Exception:
             if conn.in_transaction:
                 conn.rollback()
@@ -60,9 +41,12 @@ class ProductosRepository:
         cursor = conn.cursor()
 
         cursor.execute("""
-            SELECT id, numero_producto, nombre, descripcion, rendimiento, fecha_registro
+            SELECT
+                id,
+                ROW_NUMBER() OVER (ORDER BY id ASC) AS numero_producto,
+                nombre, descripcion, rendimiento, fecha_registro
             FROM productos
-            ORDER BY numero_producto ASC
+            ORDER BY id ASC
         """)
 
         productos = cursor.fetchall()
@@ -77,8 +61,11 @@ class ProductosRepository:
         cursor = conn.cursor()
 
         cursor.execute("""
-            SELECT id, numero_producto, nombre, descripcion, rendimiento, fecha_registro
-            FROM productos
+            SELECT
+                id,
+                (SELECT COUNT(*) FROM productos p2 WHERE p2.id <= p.id) AS numero_producto,
+                nombre, descripcion, rendimiento, fecha_registro
+            FROM productos p
             WHERE id = ?
         """, (producto_id,))
 
@@ -94,9 +81,17 @@ class ProductosRepository:
         try:
             return conn.execute(
                 """
-                SELECT id, numero_producto, nombre, descripcion,
-                       rendimiento, fecha_registro
-                FROM productos
+                SELECT
+                    id,
+                    numero_producto,
+                    nombre, descripcion, rendimiento, fecha_registro
+                FROM (
+                    SELECT
+                        id,
+                        ROW_NUMBER() OVER (ORDER BY id ASC) AS numero_producto,
+                        nombre, descripcion, rendimiento, fecha_registro
+                    FROM productos
+                )
                 WHERE numero_producto = ?
                 """,
                 (numero_producto,),
@@ -113,8 +108,11 @@ class ProductosRepository:
         cursor = conn.cursor()
 
         cursor.execute("""
-            SELECT id, numero_producto, nombre, descripcion, rendimiento, fecha_registro
-            FROM productos
+            SELECT
+                id,
+                (SELECT COUNT(*) FROM productos p2 WHERE p2.id <= p.id) AS numero_producto,
+                nombre, descripcion, rendimiento, fecha_registro
+            FROM productos p
             WHERE nombre = ?
         """, (nombre,))
 
@@ -165,7 +163,7 @@ class ProductosRepository:
         cursor.execute("""
             SELECT
                 p.id,
-                p.numero_producto,
+                (SELECT COUNT(*) FROM productos p2 WHERE p2.id <= p.id) AS numero_producto,
                 p.nombre,
                 p.descripcion,
                 p.rendimiento
@@ -189,7 +187,7 @@ class ProductosRepository:
         cursor.execute("""
             SELECT DISTINCT
                 p.id,
-                p.numero_producto,
+                (SELECT COUNT(*) FROM productos p2 WHERE p2.id <= p.id) AS numero_producto,
                 p.nombre,
                 p.descripcion,
                 p.rendimiento,
@@ -198,7 +196,7 @@ class ProductosRepository:
             JOIN presentaciones pres ON p.id = pres.producto_id
             JOIN presentacion_proveedor pp ON pres.id = pp.presentacion_id
             WHERE pp.proveedor_id = ? AND pp.activo = 1
-            ORDER BY p.numero_producto ASC
+            ORDER BY p.id ASC
         """, (proveedor_id,))
 
         productos = cursor.fetchall()
