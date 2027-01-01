@@ -458,6 +458,7 @@ class ProductosYPresentacionesModule:
             console.print("[ 2 ] Filtrar por Proveedor")
             console.print("[ 3 ] Buscar por Nombre de Producto")
             console.print("[ 4 ] Buscar por Código de Barras")
+            console.print("[ 5 ] Buscar por Número de Producto")
             opcion_salida()
             
             sel_filtro = input_prompt("Seleccione una opción")
@@ -480,6 +481,18 @@ class ProductosYPresentacionesModule:
                 todos_productos = self.productos_repo.obtener_todos()
                 # Filtrar en memoria por nombre (case-insensitive)
                 productos = [p for p in todos_productos if termino in p['nombre'].lower()]
+            elif sel_filtro == "5":
+                numero_str = input_prompt("Ingrese el número de producto")
+                try:
+                    numero = int(numero_str)
+                    producto = self.productos_repo.obtener_por_numero(numero)
+                except (TypeError, ValueError):
+                    producto = None
+                if not producto:
+                    mostrar_error("No se encontró un producto con ese número.")
+                    input("Presione Enter...")
+                    continue
+                productos = [producto]
             elif sel_filtro == "4":
                 barcode = scan_barcode()
                 if not barcode:
