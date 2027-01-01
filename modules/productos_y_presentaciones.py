@@ -550,7 +550,7 @@ class ProductosYPresentacionesModule:
                 
                 selected_ids = self._parse_selection_input(producto_id_str)
                 if not selected_ids:
-                    mostrar_error("No se ingresaron IDs válidos.")
+                    mostrar_error("No se ingresaron números de producto válidos.")
                     input("Presione Enter...")
                     continue
 
@@ -973,7 +973,7 @@ class ProductosYPresentacionesModule:
             
             selected_ids = self._parse_selection_input(producto_ids_input)
             if not selected_ids:
-                mostrar_error("No se ingresaron IDs válidos.")
+                mostrar_error("No se ingresaron números de producto válidos.")
                 input("Presione Enter...")
                 return
             
