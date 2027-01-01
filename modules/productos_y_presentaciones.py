@@ -142,7 +142,7 @@ class ProductosYPresentacionesModule:
             return
 
         table = Table(title="Productos y Presentaciones", box=box.ROUNDED, expand=True)
-        table.add_column("ID Prod", justify="center", style="cyan", ratio=1)
+        table.add_column("N.º Prod.", justify="center", style="cyan", ratio=1)
         table.add_column("Producto", style="green", ratio=3)
         table.add_column("Rend.", justify="right", style="yellow", ratio=1)
         table.add_column("Descripción", ratio=3)
@@ -165,7 +165,7 @@ class ProductosYPresentacionesModule:
 
             if not presentaciones:
                 table.add_row(
-                    f"[bold green]{p['id']}[/bold green]",
+                    f"[bold green]{p['numero_producto']:04d}[/bold green]",
                     f"[bold green]{p['nombre']}[/bold green]",
                     rendimiento_display,
                     p["descripcion"] if p["descripcion"] else "N/A",
@@ -177,7 +177,7 @@ class ProductosYPresentacionesModule:
             for pres in presentaciones:
                 if first_presentation:
                     table.add_row(
-                        f"[bold green]{p['id']}[/bold green]",
+                        f"[bold green]{p['numero_producto']:04d}[/bold green]",
                         f"[bold green]{p['nombre']}[/bold green]",
                         rendimiento_display,
                         p["descripcion"] if p["descripcion"] else "N/A",
@@ -283,7 +283,8 @@ class ProductosYPresentacionesModule:
 
             # 1. Crear el producto base
             producto_id = self.productos_repo.crear(nombre_producto, descripcion_producto if descripcion_producto else None, rendimiento=rendimiento)
-            mostrar_exito(f"Producto '{nombre_producto}' creado exitosamente con ID {producto_id}.")
+            producto_creado = self.productos_repo.obtener_por_id(producto_id)
+            mostrar_exito(f"Producto '{nombre_producto}' creado con el número {producto_creado['numero_producto']:04d}.")
 
             # 2. Solicitar la primera presentación para este producto (solo definición)
             console.print("\n[bold cyan]Ahora cree la primera presentación para este producto (solo definición).[/bold cyan]\n")
@@ -510,7 +511,7 @@ class ProductosYPresentacionesModule:
                 console.print(f"\n[bold green]Seleccione el producto a editar ({len(productos)} encontrados):[/bold green]\n")
 
                 table = Table(box=box.ROUNDED, expand=True)
-                table.add_column("ID", justify="center", style="cyan", width=8)
+                table.add_column("N.º", justify="center", style="cyan", width=8)
                 table.add_column("Nombre", style="green", ratio=1)
                 table.add_column("Descripción", ratio=2)
                 table.add_column("Pres.", justify="center", style="magenta")
@@ -523,14 +524,14 @@ class ProductosYPresentacionesModule:
                     
                     pres = self.presentaciones_repo.obtener_por_producto_id(p["id"])
                     table.add_row(
-                        f"[bold green]{p['id']}[/bold green]", 
+                        f"[bold green]{p['numero_producto']:04d}[/bold green]", 
                         f"[bold green]{p['nombre']}[/bold green]", 
                         p["descripcion"] if p["descripcion"] else "N/A",
                         f"[magenta]{len(pres)}[/magenta]"
                     )
                 console.print(table)
 
-                producto_id_str = input_prompt("Ingrese el/los ID(s) de los productos a editar (ej: 1,3,5-7, 0 para volver)")
+                producto_id_str = input_prompt("Ingrese el/los número(s) de producto a editar (ej: 1,3,5-7, 0 para volver)")
                 if producto_id_str == "0":
                     break 
                 
@@ -541,12 +542,12 @@ class ProductosYPresentacionesModule:
                     continue
 
                 for producto_id in selected_ids:
-                    producto = next((p for p in productos if p["id"] == producto_id), None)
+                    producto = next((p for p in productos if p["numero_producto"] == producto_id), None)
                     if not producto:
-                        mostrar_advertencia(f"El ID {producto_id} no corresponde a la lista actual. Saltando...")
+                        mostrar_advertencia(f"El número {producto_id:04d} no corresponde a la lista actual. Saltando...")
                         continue
 
-                    self._editar_detalles_producto_y_presentaciones(producto_id, proveedor_id=proveedor_id_filtro)
+                    self._editar_detalles_producto_y_presentaciones(producto["id"], proveedor_id=proveedor_id_filtro)
                 
                 mostrar_info("Proceso de edición de la selección finalizado.")
                 input("Presione Enter...")
@@ -560,7 +561,7 @@ class ProductosYPresentacionesModule:
                     mostrar_error("Producto no encontrado.")
                     return
 
-                console.print(f"\n[bold cyan]Editando Producto: {producto['nombre']}[/bold cyan]\n")
+                console.print(f"\n[bold cyan]Editando Producto {producto['numero_producto']:04d}: {producto['nombre']}[/bold cyan]\n")
                 console.print("[ 1 ] Editar detalles del producto (Nombre, Descripción)")
                 console.print("[ 2 ] Gestionar Presentaciones del producto")
                 opcion_salida()
@@ -945,17 +946,17 @@ class ProductosYPresentacionesModule:
                 return
     
             table = Table(title="Productos para Eliminar", box=box.ROUNDED, expand=True)
-            table.add_column("ID", justify="center", style="cyan", ratio=1)
+            table.add_column("N.º", justify="center", style="cyan", ratio=1)
             table.add_column("Nombre", style="green", ratio=4)
             table.add_column("Descripción", ratio=5)
     
             for p in productos:
-                table.add_row(str(p["id"]), p["nombre"], p["descripcion"] if p["descripcion"] else "N/A")
+                table.add_row(f"{p['numero_producto']:04d}", p["nombre"], p["descripcion"] if p["descripcion"] else "N/A")
     
             console.print(table)
             console.print()
     
-            producto_ids_input = input_prompt("Ingrese ID(s) del producto a eliminar (ej: 1,3,5-7)")
+            producto_ids_input = input_prompt("Ingrese número(s) de producto a eliminar (ej: 1,3,5-7)")
             
             selected_ids = self._parse_selection_input(producto_ids_input)
             if not selected_ids:
@@ -964,23 +965,26 @@ class ProductosYPresentacionesModule:
                 return
             
             for producto_id in selected_ids:
-                producto_to_delete = self.productos_repo.obtener_por_id(producto_id)
+                producto_to_delete = next(
+                    (p for p in productos if p["numero_producto"] == producto_id), None
+                )
                 if not producto_to_delete:
-                    mostrar_advertencia(f"Producto con ID {producto_id} no encontrado. Saltando...")
+                    mostrar_advertencia(f"Producto número {producto_id:04d} no encontrado. Saltando...")
                     continue
+                producto_id_interno = producto_to_delete["id"]
 
-                confirmacion = input_prompt(f"¿Está seguro de eliminar el producto '{producto_to_delete['nombre']}' (ID {producto_id}) y todas sus presentaciones? Escriba 'SI' para confirmar")
+                confirmacion = input_prompt(f"¿Está seguro de eliminar el producto '{producto_to_delete['nombre']}' (N.º {producto_id:04d}) y todas sus presentaciones? Escriba 'SI' para confirmar")
         
                 if confirmacion.lower() == "si":
                     # NUEVA CAPA DE SEGURIDAD: Confirmación por contraseña
                     import auth
                     if auth.solicitar_confirmacion_password(self.current_user):
-                        self.productos_repo.eliminar(producto_id)
-                        mostrar_exito(f"Producto {producto_id} eliminado correctamente.")
+                        self.productos_repo.eliminar(producto_id_interno)
+                        mostrar_exito(f"Producto {producto_id:04d} eliminado correctamente.")
                     else:
                         mostrar_advertencia("Eliminación cancelada: Verificación de identidad fallida.")
                 else:
-                    mostrar_info(f"Eliminación de ID {producto_id} cancelada.")
+                    mostrar_info(f"Eliminación del producto {producto_id:04d} cancelada.")
             
             input("Presione Enter para finalizar...")
     
@@ -1017,6 +1021,7 @@ class ProductosYPresentacionesModule:
             table.add_column("Valor", style="white", ratio=3)
             
             table.add_row("Código", barcode)
+            table.add_row("N.º de producto", f"{producto['numero_producto']:04d}")
             table.add_row("Producto", producto["nombre"])
             table.add_row("Presentación", presentacion["nombre_presentacion"])
             table.add_row("Unidad", presentacion["unidad_medida"])
@@ -1099,6 +1104,8 @@ class ProductosYPresentacionesModule:
                 desc_final = input_prompt("Confirmar Descripción", default=descripcion_online)
                 
                 producto_id = self.productos_repo.crear(nombre_final, desc_final)
+                producto_creado = self.productos_repo.obtener_por_id(producto_id)
+                mostrar_exito(f"Producto registrado con el número {producto_creado['numero_producto']:04d}.")
                 
                 # Crear Presentación inicial
                 mostrar_info("\nAhora configure la presentación para este producto.")
