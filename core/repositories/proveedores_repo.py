@@ -20,8 +20,10 @@ class ProveedoresRepository:
             VALUES (?, ?, ?, ?, ?)
         """, (nombre, telefono, direccion, email, fecha))
 
+        proveedor_id = cursor.lastrowid
         conn.commit()
         conn.close()
+        return proveedor_id
 
     def obtener_todos(self):
         conn = get_connection()
