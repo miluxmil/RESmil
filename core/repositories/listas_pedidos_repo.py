@@ -21,6 +21,42 @@ class ListasPedidosRepository:
         conn.close()
         return lista_id
 
+    def crear_lista_con_items(self, codigo_lista, fecha_creacion, usuario_genero, items, estado="GENERADA"):
+        """Crea una lista y todos sus items en una única transacción SQLite.
+
+        Cada item debe ser un diccionario con presentacion_id, cantidad_sugerida
+        y, opcionalmente, proveedor_id. Si cualquier inserción falla, se revierte
+        tanto la lista como todos los items insertados.
+        """
+        conn = get_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute("""
+                INSERT INTO listas_pedidos (codigo_lista, fecha_creacion, estado, usuario_genero)
+                VALUES (?, ?, ?, ?)
+            """, (codigo_lista, fecha_creacion, estado, usuario_genero))
+            lista_id = cursor.lastrowid
+
+            for item in items:
+                cursor.execute("""
+                    INSERT INTO listas_pedidos_items
+                    (lista_id, presentacion_id, cantidad_sugerida, surtido, proveedor_id)
+                    VALUES (?, ?, ?, 0, ?)
+                """, (
+                    lista_id,
+                    item["presentacion_id"],
+                    item["cantidad_sugerida"],
+                    item.get("proveedor_id")
+                ))
+
+            conn.commit()
+            return lista_id
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
     def agregar_item_lista(self, lista_id, presentacion_id, cantidad_sugerida, proveedor_id=None):
         """Agrega un item a una lista de pedidos existente."""
         conn = get_connection()
