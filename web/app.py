@@ -752,15 +752,22 @@ def api_compras_listas():
 @admin_required
 def api_crear_lista_pers():
     try:
-        data = request.json
+        data = request.json or {}
         codigo = data.get('codigo') or f"WEB-PERS-{datetime.now().strftime('%m%d-%H%M')}"
-        lista_id = listas_repo.crear_lista(codigo, datetime.now().isoformat(), session['user']['username'], "GENERADA")
-        for item in data['items']:
+        items = []
+        for item in data.get('items', []):
             proveedor_id = item.get('proveedor_id')
             if not proveedor_id:
                 pvs = pp_repo.obtener_proveedores(item['presentacion_id'])
                 proveedor_id = pvs[0]['id'] if pvs else None
-            listas_repo.agregar_item_lista(lista_id, item['presentacion_id'], item['cantidad'], proveedor_id)
+            items.append({
+                "presentacion_id": item['presentacion_id'],
+                "cantidad_sugerida": item['cantidad'],
+                "proveedor_id": proveedor_id
+            })
+        lista_id = listas_repo.crear_lista_con_items(
+            codigo, datetime.now().isoformat(), session['user']['username'], items, "GENERADA"
+        )
         return jsonify({"success": True, "id": lista_id, "codigo": codigo})
     except Exception as e: return jsonify({"error": str(e)}), 400
 
@@ -783,11 +790,19 @@ def api_li_stock_min():
     pres = pres_repo.obtener_con_info_producto_filtrado(limite=1000)
     falt = [p for p in pres if p['stock_actual'] < p['stock_minimo']]
     if not falt: return jsonify({"error":"No hay faltantes"}), 404
-    cod = f"WEB-MIN-{datetime.now().strftime('%m%d-%H%M')}"; lid = listas_repo.crear_lista(cod, datetime.now().isoformat(), session['user']['username'], "GENERADA")
+    cod = f"WEB-MIN-{datetime.now().strftime('%m%d-%H%M')}"
+    items = []
     for f in falt:
         pvs = pp_repo.obtener_proveedores(f['id'])
-        listas_repo.agregar_item_lista(lid, f['id'], f['stock_minimo'] - f['stock_actual'], pvs[0]['id'] if pvs else None)
-    return jsonify({"success":True, "codigo":cod})
+        items.append({
+            "presentacion_id": f['id'],
+            "cantidad_sugerida": f['stock_minimo'] - f['stock_actual'],
+            "proveedor_id": pvs[0]['id'] if pvs else None
+        })
+    lid = listas_repo.crear_lista_con_items(
+        cod, datetime.now().isoformat(), session['user']['username'], items, "GENERADA"
+    )
+    return jsonify({"success": True, "id": lid, "codigo": cod})
 
 if __name__ == '__main__':
     from waitress import serve
