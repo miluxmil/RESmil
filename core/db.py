@@ -317,3 +317,12 @@ def init_db():
 
     conn.commit()
     conn.close()
+
+    # Apply versioned schema changes after the base tables exist.
+    from core.migrations import run_migrations
+
+    migration_conn = get_connection()
+    try:
+        run_migrations(migration_conn)
+    finally:
+        migration_conn.close()
