@@ -17,6 +17,7 @@ from core.repositories.presentacion_proveedor_repo import PresentacionProveedorR
 from core.config_manager import ConfigManager
 from modules.proveedores import ProveedoresModule # Import ProveedoresModule
 import requests
+import math
 import difflib
 console = Console()
 
@@ -341,16 +342,17 @@ class ProductosYPresentacionesModule:
 
                 codigo_to_store = codigo_presentacion if codigo_presentacion else None
 
-                # Call crear with only definition details (stock will use defaults)
-                self.presentaciones_repo.crear(
+                # Crear la presentación y configurar opcionalmente proveedor y costo inicial.
+                presentacion_id = self.presentaciones_repo.crear(
                     producto_id,
                     nombre_presentacion,
                     unidad_medida,
                     cantidad_equivalente,
-                    codigo=codigo_to_store # Pass codigo as named argument
+                    codigo=codigo_to_store
                 )
                 mostrar_exito(f"Presentación '{nombre_presentacion}' creada exitosamente para el producto.")
-                break # Exit loop after successful creation
+                self._asignar_proveedor_y_precio(presentacion_id)
+                return presentacion_id
 
             except BackException:
                 raise # Re-raise to be caught by the calling function's try-except
@@ -360,6 +362,83 @@ class ProductosYPresentacionesModule:
                 mostrar_error(f"Error al crear presentación: {e}")
                 input("Presione Enter...")
                 # Continue loop to re-attempt creating presentation for the same product
+
+    def _asignar_proveedor_y_precio(self, presentacion_id):
+        """Asigna un proveedor a una presentación y registra su costo inicial opcional."""
+        proveedores = self.proveedores_repo.obtener_todos()
+        console.print("\n[bold cyan]Proveedor y costo de compra[/bold cyan]")
+        if proveedores:
+            table = Table(title="Proveedores disponibles", box=box.ROUNDED)
+            table.add_column("ID", justify="center", style="cyan")
+            table.add_column("Nombre", style="green")
+            table.add_column("Teléfono", style="white")
+            for proveedor in proveedores:
+                table.add_row(str(proveedor["id"]), proveedor["nombre"], proveedor["telefono"])
+            console.print(table)
+        else:
+            mostrar_info("Aún no hay proveedores registrados.")
+
+        seleccion = input_prompt(
+            "ID del proveedor, N para crear uno nuevo o 0 para omitir",
+            default="0"
+        ).strip()
+
+        if seleccion == "0":
+            return
+
+        if seleccion.lower() in ("n", "nuevo"):
+            nombre = input_prompt("Nombre del nuevo proveedor").strip()
+            telefono = input_prompt("Teléfono del proveedor").strip()
+            if not nombre or not telefono:
+                mostrar_error("El nombre y el teléfono son obligatorios. Puede asignarlo después desde la edición.")
+                return
+
+            proveedor = self.proveedores_repo.obtener_por_nombre(nombre)
+            if proveedor:
+                mostrar_info(f"Ya existe el proveedor '{proveedor['nombre']}'. Se utilizará ese registro.")
+                proveedor_id = proveedor["id"]
+            else:
+                direccion = input_prompt("Dirección (opcional)", default="")
+                email = input_prompt("Email (opcional)", default="")
+                proveedor_id = self.proveedores_repo.crear(
+                    nombre, telefono,
+                    direccion if direccion else None,
+                    email if email else None
+                )
+                mostrar_exito(f"Proveedor '{nombre}' registrado correctamente.")
+        else:
+            if not seleccion.isdigit():
+                mostrar_error("Selección de proveedor inválida. La presentación quedó creada; puede asignarlo después.")
+                return
+            proveedor = self.proveedores_repo.obtener_por_id(int(seleccion))
+            if not proveedor:
+                mostrar_error("Proveedor no encontrado. La presentación quedó creada; puede asignarlo después.")
+                return
+            proveedor_id = proveedor["id"]
+
+        self.rel_repo.asignar(presentacion_id, proveedor_id)
+        proveedor = self.proveedores_repo.obtener_por_id(proveedor_id)
+        mostrar_exito(f"Proveedor '{proveedor['nombre']}' asignado a la presentación.")
+
+        moneda = self.config.get_moneda()
+        while True:
+            precio_str = input_prompt(
+                f"Costo de compra de esta presentación ({moneda}); ENTER para registrarlo después",
+                default=""
+            ).strip()
+            if not precio_str:
+                return
+            try:
+                precio = float(precio_str)
+                if not math.isfinite(precio) or precio <= 0:
+                    raise ValueError
+            except ValueError:
+                mostrar_error("El costo debe ser un número válido mayor que cero.")
+                continue
+
+            self.precios_repo.registrar_precio(presentacion_id, proveedor_id, precio)
+            mostrar_exito(f"Costo {moneda} {precio:.2f} registrado para {proveedor['nombre']}.")
+            return
 
     def editar_producto_o_presentacion(self):
         while True:
@@ -562,7 +641,7 @@ class ProductosYPresentacionesModule:
 [ 1 ] Agregar nueva presentación""")
                 console.print("[ 2 ] Editar presentación existente")
                 console.print("[ 3 ] Eliminar presentación")
-                console.print("[ 4 ] Establecer precio (Costo)")
+                console.print("[ 4 ] Asignar proveedor / actualizar costo")
                 opcion_salida()
 
                 opcion = input_prompt("Seleccione una opción")
