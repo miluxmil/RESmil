@@ -37,8 +37,17 @@ MIGRATIONS = (
 
 
 def run_migrations(conn):
-    """Apply pending migrations atomically using the caller's SQLite connection."""
+    """Apply pending migrations atomically using an immediate write transaction."""
+    if conn.in_transaction:
+        raise RuntimeError(
+            "run_migrations requires a connection without an active transaction"
+        )
+
     try:
+        # Serialize migration runners before reading the applied-version table.
+        # This prevents two processes from applying the same migration at once.
+        conn.execute("BEGIN IMMEDIATE")
+
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -71,5 +80,6 @@ def run_migrations(conn):
 
         conn.commit()
     except Exception:
-        conn.rollback()
+        if conn.in_transaction:
+            conn.rollback()
         raise

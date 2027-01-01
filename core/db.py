@@ -25,8 +25,6 @@ def get_connection():
     DB_DIR.mkdir(exist_ok=True)
     # Aumentar el timeout a 20s para evitar errores de base de datos bloqueada
     conn = sqlite3.connect(str(DB_PATH), timeout=20)
-    # Habilitar el modo WAL para permitir lectores y un escritor simultáneos
-    conn.execute("PRAGMA journal_mode = WAL;")
     conn.execute("PRAGMA foreign_keys = ON;")
     conn.row_factory = sqlite3.Row
     return conn
@@ -38,6 +36,8 @@ def get_connection():
 def init_db():
     """Inicializa la base de datos y crea todas las tablas necesarias."""
     conn = get_connection()
+    # WAL es persistente; se configura durante la inicialización, no en cada conexión.
+    conn.execute("PRAGMA journal_mode = WAL;")
     cursor = conn.cursor()
 
     # ==============================
