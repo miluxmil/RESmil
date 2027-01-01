@@ -224,8 +224,13 @@ class ProductosYPresentacionesModule:
         show_logo()
         console.print(Panel.fit(f"[bold green]📦 CATÁLOGO UNIFICADO - PROVEEDOR: {proveedor_nombre.upper()}[/bold green]", border_style="green"))
     
+        productos_por_id = {
+            producto["id"]: producto
+            for producto in self.productos_repo.obtener_todos()
+        }
         table = Table(box=box.ROUNDED, expand=True)
-        table.add_column("ID", justify="center", style="cyan", width=6)
+        table.add_column("N.º Prod.", justify="center", style="cyan", width=8)
+        table.add_column("N.º Pres.", justify="center", style="magenta", width=8)
         table.add_column("Producto", style="magenta", ratio=3)
         table.add_column("Presentación", style="bright_blue", ratio=3)
         table.add_column("Unidad", style="bright_cyan", ratio=1)
@@ -239,7 +244,10 @@ class ProductosYPresentacionesModule:
             if pres["stock_actual"] < pres["stock_minimo"]:
                 stock_style = "bold red"
                 
+            producto = productos_por_id.get(pres["producto_id"])
+            numero_producto = producto["numero_producto"] if producto else "—"
             table.add_row(
+                str(numero_producto),
                 str(pres["id"]),
                 pres["nombre_producto"],
                 pres["nombre_presentacion"],
@@ -530,14 +538,14 @@ class ProductosYPresentacionesModule:
                 table.add_column("Pres.", justify="center", style="magenta")
 
                 first_row = True
-                for p in productos:
+                for numero_visible, p in enumerate(productos, start=1):
                     if not first_row:
                         table.add_section()
                     first_row = False
                     
                     pres = self.presentaciones_repo.obtener_por_producto_id(p["id"])
                     table.add_row(
-                        f"[bold green]{p['numero_producto']:04d}[/bold green]", 
+                        f"[bold green]{numero_visible}[/bold green]", 
                         f"[bold green]{p['nombre']}[/bold green]", 
                         p["descripcion"] if p["descripcion"] else "N/A",
                         f"[magenta]{len(pres)}[/magenta]"
@@ -554,13 +562,18 @@ class ProductosYPresentacionesModule:
                     input("Presione Enter...")
                     continue
 
-                for producto_id in selected_ids:
-                    producto = next((p for p in productos if p["numero_producto"] == producto_id), None)
-                    if not producto:
-                        mostrar_advertencia(f"El número {producto_id:04d} no corresponde a la lista actual. Saltando...")
+                for numero_seleccionado in selected_ids:
+                    if numero_seleccionado < 1 or numero_seleccionado > len(productos):
+                        mostrar_advertencia(
+                            f"El número {numero_seleccionado} no corresponde a la lista actual. Saltando..."
+                        )
                         continue
 
-                    self._editar_detalles_producto_y_presentaciones(producto["id"], proveedor_id=proveedor_id_filtro)
+                    # Resolver el número visible al ID interno del registro seleccionado.
+                    producto = productos[numero_seleccionado - 1]
+                    self._editar_detalles_producto_y_presentaciones(
+                        producto["id"], proveedor_id=proveedor_id_filtro
+                    )
                 
                 mostrar_info("Proceso de edición de la selección finalizado.")
                 input("Presione Enter...")
