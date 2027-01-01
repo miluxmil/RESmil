@@ -34,7 +34,7 @@ def scan_barcode():
         console.print("2. Asegúrese de que ZXing tenga activada la opción 'Copiar al portapapeles'.")
         console.print("3. Una vez escaneado, regrese a Termux.")
         
-        input("\n[bold green]Presione ENTER cuando haya terminado de escanear...[/bold green]")
+        console.input("\n[bold green]Presione ENTER cuando haya terminado de escanear...[/bold green]")
         
         import subprocess
         # Obtener resultado del portapapeles
