@@ -1066,22 +1066,23 @@ class ComprasModule:
                 input("Presione Enter...")
                 return
             
-            lista_id = self.listas_pedidos_repo.crear_lista(
-                codigo_lista, 
-                datetime.now().isoformat(), 
-                self.current_user['username'], 
-                "GENERADA"
-            )
-            if lista_id:
-                for item in items_para_lista:
-                    self.listas_pedidos_repo.agregar_item_lista(
-                        lista_id,
-                        item["presentacion_id"],
-                        item["cantidad_sugerida"]
-                    )
+            try:
+                lista_id = self.listas_pedidos_repo.crear_lista_con_items(
+                    codigo_lista,
+                    datetime.now().isoformat(),
+                    self.current_user['username'],
+                    [
+                        {
+                            "presentacion_id": item["presentacion_id"],
+                            "cantidad_sugerida": item["cantidad_sugerida"]
+                        }
+                        for item in items_para_lista
+                    ],
+                    "GENERADA"
+                )
                 mostrar_info(f"Lista de pedidos '{codigo_lista}' (ID: {lista_id}) generada exitosamente.")
-            else:
-                mostrar_error("Error al generar la lista de pedidos.")
+            except Exception as e:
+                mostrar_error(f"Error al generar la lista de pedidos: {e}")
         else:
             mostrar_advertencia("Generación de lista de pedidos cancelada.")
         input("Presione Enter...")
@@ -1314,21 +1315,26 @@ class ComprasModule:
                         input("Presione Enter...")
                         continue
 
-                    lista_id = self.listas_pedidos_repo.crear_lista(
-                        codigo_lista, 
-                        datetime.now().isoformat(), 
-                        self.current_user['username'],
-                        "GENERADA"
-                    )
-                    if lista_id:
-                        for item in self.lista_pedidos_temporal:
-                            self.listas_pedidos_repo.agregar_item_lista(
-                                lista_id,
-                                item["presentacion_id"],
-                                item["cantidad"],
-                                proveedor_id=item.get("proveedor_id")
-                            )
+                    try:
+                        lista_id = self.listas_pedidos_repo.crear_lista_con_items(
+                            codigo_lista,
+                            datetime.now().isoformat(),
+                            self.current_user['username'],
+                            [
+                                {
+                                    "presentacion_id": item["presentacion_id"],
+                                    "cantidad_sugerida": item["cantidad"],
+                                    "proveedor_id": item.get("proveedor_id")
+                                }
+                                for item in self.lista_pedidos_temporal
+                            ],
+                            "GENERADA"
+                        )
                         mostrar_exito(f"Lista de pedidos '{codigo_lista}' guardada exitosamente.")
+                    except Exception as e:
+                        mostrar_error(f"Error al guardar la lista de pedidos: {e}")
+                        input("Presione Enter...")
+                        continue
                         
                         # --- PDF Export Implementation ---
                         export_path = self.config.get_ruta_exportaciones()
@@ -1626,22 +1632,24 @@ class ComprasModule:
                         gen_pendiente = input_prompt(f"Hay {len(pendientes)} productos no surtidos. ¿Generar una nueva lista con ellos? (s/n)").lower()
                         if gen_pendiente == 's':
                             nuevo_codigo = f"PEND-{lista_obj['codigo_lista']}-{datetime.now().strftime('%H%M%S')}"
-                            nueva_lista_id = self.listas_pedidos_repo.crear_lista(
-                                nuevo_codigo, 
-                                datetime.now().isoformat(), 
-                                self.current_user['username'],
-                                "GENERADA"
-                            )
-                            for p in pendientes:
-                                # Convertir sqlite3.Row a dict para usar .get() con seguridad o usar llave directa
-                                p_dict = dict(p)
-                                self.listas_pedidos_repo.agregar_item_lista(
-                                    nueva_lista_id, 
-                                    p_dict["presentacion_id"], 
-                                    p_dict["cantidad_sugerida"],
-                                    proveedor_id=p_dict.get("proveedor_id")
+                            try:
+                                nueva_lista_id = self.listas_pedidos_repo.crear_lista_con_items(
+                                    nuevo_codigo,
+                                    datetime.now().isoformat(),
+                                    self.current_user['username'],
+                                    [
+                                        {
+                                            "presentacion_id": dict(p)["presentacion_id"],
+                                            "cantidad_sugerida": dict(p)["cantidad_sugerida"],
+                                            "proveedor_id": dict(p).get("proveedor_id")
+                                        }
+                                        for p in pendientes
+                                    ],
+                                    "GENERADA"
                                 )
-                            mostrar_exito(f"Nueva lista generada: {nuevo_codigo}")
+                                mostrar_exito(f"Nueva lista generada: {nuevo_codigo} (ID: {nueva_lista_id})")
+                            except Exception as e:
+                                mostrar_error(f"No se pudo generar la lista pendiente: {e}")
                     
                     input("Presione Enter...")
                     break
