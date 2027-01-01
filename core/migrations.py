@@ -8,11 +8,6 @@
 from datetime import datetime, timezone
 
 
-MIGRATIONS = (
-    (1, "add_recipe_yield_and_event_recipe_reference", _migration_1),
-)
-
-
 def _migration_1(cursor):
     """Add columns already consumed by repositories but missing from the base schema."""
     product_columns = {
@@ -34,6 +29,11 @@ def _migration_1(cursor):
             "ADD COLUMN receta_id INTEGER "
             "REFERENCES recetas(id) ON DELETE SET NULL"
         )
+
+
+MIGRATIONS = (
+    (1, "add_recipe_yield_and_event_recipe_reference", _migration_1),
+)
 
 
 def run_migrations(conn):
