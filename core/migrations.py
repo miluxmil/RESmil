@@ -70,7 +70,7 @@ def _migration_2(cursor):
     cursor.execute(
         """
         INSERT INTO secuencia_productos (id, ultimo_numero)
-        SELECT 1, COALESCE(MAX(numero_producto), 0) FROM productos
+        SELECT 1, COALESCE(MAX(numero_producto), 0) FROM productos WHERE 1
         ON CONFLICT(id) DO UPDATE SET
             ultimo_numero = MAX(
                 secuencia_productos.ultimo_numero,
