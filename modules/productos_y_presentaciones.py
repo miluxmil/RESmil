@@ -188,8 +188,7 @@ class ProductosYPresentacionesModule:
                     first_presentation = False
                 else:
                     table.add_row(
-                        "", "", "", # Celdas vacías para detalles del producto
-                        str(pres["id"]),
+                        "", "", "", "",
                         pres["nombre_presentacion"],
                         pres["unidad_medida"],
                         str(pres["cantidad_equivalente"]),
