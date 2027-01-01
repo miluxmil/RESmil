@@ -351,7 +351,12 @@ class ProductosYPresentacionesModule:
                     codigo=codigo_to_store
                 )
                 mostrar_exito(f"Presentación '{nombre_presentacion}' creada exitosamente para el producto.")
-                self._asignar_proveedor_y_precio(presentacion_id)
+                try:
+                    self._asignar_proveedor_y_precio(presentacion_id)
+                except (BackException, MainMenuException):
+                    raise
+                except Exception as e:
+                    mostrar_error(f"La presentación se creó, pero no se pudo configurar el proveedor o costo: {e}")
                 return presentacion_id
 
             except BackException:
