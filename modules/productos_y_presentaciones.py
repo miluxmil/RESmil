@@ -146,7 +146,6 @@ class ProductosYPresentacionesModule:
         table.add_column("Producto", style="green", ratio=3)
         table.add_column("Rend.", justify="right", style="yellow", ratio=1)
         table.add_column("Descripción", ratio=3)
-        table.add_column("ID Pres", justify="center", style="magenta", ratio=1)
         table.add_column("Presentación", style="yellow", ratio=3)
         table.add_column("Unidad", style="blue", ratio=1)
         table.add_column("Equiv.", justify="right", ratio=1)
@@ -169,7 +168,7 @@ class ProductosYPresentacionesModule:
                     f"[bold green]{p['nombre']}[/bold green]",
                     rendimiento_display,
                     p["descripcion"] if p["descripcion"] else "N/A",
-                    "", "", "", "", "[red]Sin presentaciones[/red]"
+                    "", "", "", "[red]Sin presentaciones[/red]"
                 )
                 continue
 
@@ -181,7 +180,6 @@ class ProductosYPresentacionesModule:
                         f"[bold green]{p['nombre']}[/bold green]",
                         rendimiento_display,
                         p["descripcion"] if p["descripcion"] else "N/A",
-                        str(pres["id"]),
                         pres["nombre_presentacion"],
                         pres["unidad_medida"],
                         str(pres["cantidad_equivalente"]),
@@ -190,7 +188,7 @@ class ProductosYPresentacionesModule:
                     first_presentation = False
                 else:
                     table.add_row(
-                        "", "", "", "", # Celdas vacías para detalles del producto
+                        "", "", "", # Celdas vacías para detalles del producto
                         str(pres["id"]),
                         pres["nombre_presentacion"],
                         pres["unidad_medida"],
@@ -230,7 +228,6 @@ class ProductosYPresentacionesModule:
         }
         table = Table(box=box.ROUNDED, expand=True)
         table.add_column("N.º Prod.", justify="center", style="cyan", width=8)
-        table.add_column("N.º Pres.", justify="center", style="magenta", width=8)
         table.add_column("Producto", style="magenta", ratio=3)
         table.add_column("Presentación", style="bright_blue", ratio=3)
         table.add_column("Unidad", style="bright_cyan", ratio=1)
@@ -248,7 +245,6 @@ class ProductosYPresentacionesModule:
             numero_producto = producto["numero_producto"] if producto else "—"
             table.add_row(
                 str(numero_producto),
-                str(pres["id"]),
                 pres["nombre_producto"],
                 pres["nombre_presentacion"],
                 pres["unidad_medida"],
