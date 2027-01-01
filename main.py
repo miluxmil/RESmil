@@ -281,9 +281,10 @@ def menu_principal(current_user):
 
 
 def main():
+    # Initialize the complete schema and apply pending migrations before auth setup.
+    init_db()
     create_users_table()
     ensure_owner_exists()
-    init_db()
     current_user = None
 
     if not verificar_licencia():
