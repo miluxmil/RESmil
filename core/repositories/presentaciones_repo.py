@@ -180,7 +180,7 @@ class PresentacionesRepository:
             JOIN presentacion_proveedor pp ON p.id = pp.presentacion_id
             JOIN productos prod ON p.producto_id = prod.id
             WHERE pp.proveedor_id = ? AND pp.activo = 1
-            ORDER BY prod.nombre, p.nombre_presentacion ASC
+            ORDER BY prod.id ASC, p.nombre_presentacion ASC
         """, (proveedor_id,))
         presentaciones = [dict(row) for row in cursor.fetchall()]
         conn.close()
