@@ -22,7 +22,7 @@ from core.repositories.compras_repo import ComprasRepository
 from core.repositories.precios_repo import PreciosRepository
 from core.repositories.proveedores_repo import ProveedoresRepository
 from core.config_manager import ConfigManager
-from core.db import get_connection
+from core.db import get_connection, init_db
 from core.repositories.carta_repo import CartaRepository
 import auth
 
@@ -73,7 +73,8 @@ precios_repo = PreciosRepository()
 prov_repo = ProveedoresRepository()
 carta_repo = CartaRepository()
 
-# Inicializar Base de Datos para Web
+# Inicializar el esquema completo y aplicar migraciones antes de crear usuarios.
+init_db()
 auth.create_users_table()
 
 # ==============================
